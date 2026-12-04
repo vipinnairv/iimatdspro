@@ -12,3 +12,5 @@ __pycache__/
 *.pyc
 engine/scrutiny_report.xlsx
 engine/scrutiny_report.md
+engine/challan_details.xlsx
+engine/challan_details.md

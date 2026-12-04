@@ -1,4 +1,8 @@
 # TDS Desk scrutiny engine
 openpyxl>=3.1
+# For reading challan receipt PDFs (read_challans.py). pdfplumber is used first;
+# pypdf works as a fallback, so either one is enough.
+pdfplumber>=0.11
+# pypdf>=4.0
 # Optional, only for the --ai summary:
 # anthropic>=0.40

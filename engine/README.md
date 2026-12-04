@@ -33,6 +33,19 @@ It writes two reports next to where you run it: `scrutiny_report.xlsx` (one shee
 
 On Windows you can drag the files onto `run_scrutiny.bat`.
 
+## Reading challan receipts and tagging deductees
+
+`read_challans.py` is a second tool in here. Give it the Income Tax Department challan receipt PDFs (the ITNS 281N "Challan Receipt" you download after paying) and the month's TDS working. It reads each PDF with a Python PDF reader, pulls out the challan number, date, BSR code, total amount and the section wise amounts, works out which month, entity and nature each challan belongs to by matching its non-salary amount to the working, and then tags every deductee row with the challan number it is paid under. Salary is paid in the entity's Other than Corporate challan, so salary rows are tagged there.
+
+```
+pip install -r requirements.txt
+python read_challans.py FC_Corporate.pdf FC_Non_Corporate.pdf NFC_Corporate.pdf NFC_Non_Corporate.pdf TDS_Working_November_2026.xlsx
+```
+
+It writes `challan_details.xlsx` (a Challans sheet with each challan and the slot it matched, a Deductee tagging sheet with the challan number against every deductee, and a Points to check sheet) and `challan_details.md`. Change the names with `--out` and `--text`. It reads the files only and writes nothing back to them. On Windows you can drop the PDFs and the working onto `read_challans.bat`.
+
+It needs a PDF reader: `pdfplumber` (used first) or `pypdf` (fallback). Either one is enough.
+
 ## Severity
 
 - High: almost certainly wrong, fix before filing (TDS does not equal taxable times rate, GL does not tie, no PAN, a deduction with no challan, a challan smaller than the TDS on it).
@@ -56,20 +69,24 @@ It needs the `anthropic` package (`pip install anthropic`). Read the note at the
 
 ```
 python tests/selftest.py
+python tests/challan_test.py
 ```
 
-This builds small workbooks with known mistakes in a temporary folder and checks that the engine finds each one and does not raise false alarms.
+The first builds small workbooks with known mistakes in a temporary folder and checks that the engine finds each one and does not raise false alarms. The second checks the challan reader and the deductee tagging on receipt text fixtures and synthetic working rows, so it needs no real PDF.
 
 ## Files
 
 | Path | Purpose |
 |---|---|
-| `scrutinize.py` | Command line entry and orchestration. |
+| `scrutinize.py` | Command line entry for the scrutiny report. |
+| `read_challans.py` | Command line entry for reading challan PDFs and tagging deductees. |
 | `tdsintel/core.py` | Section codes, PAN and rate logic, written fresh so it is an independent check. |
 | `tdsintel/io.py` | Reads the working, master, return and GL files. |
 | `tdsintel/checks.py` | The checks. |
+| `tdsintel/challan.py` | Reads challan receipt PDFs, matches them to the working and tags deductees. |
 | `tdsintel/report.py` | Excel and text reports. |
 | `tdsintel/ai.py` | Optional language model summary, off by default. |
-| `tests/selftest.py` | Self-test on synthetic files. |
+| `tests/selftest.py` | Self-test for the checks on synthetic files. |
+| `tests/challan_test.py` | Self-test for the challan reader and deductee tagging. |
 
 Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved. For CIIE Initiatives' internal use only; not for copying or redistribution.

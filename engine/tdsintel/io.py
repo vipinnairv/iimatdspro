@@ -3,6 +3,7 @@ master, the Saral return and the ERPNext GL dump. Uses openpyxl only.
 Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved."""
 import datetime as _dt
 import os
+import re
 
 from openpyxl import load_workbook
 
@@ -109,14 +110,19 @@ def load_working(path):
         ent = str(g(r, "Entity") or "").strip()
         if ent not in ("FCRA", "Non FC"):
             continue
+        new = str(g(r, "TDS Section (New)") or "").strip()
+        code = _code_cell(g(r, "Section Code"))
+        if not code:
+            mm = re.match(r"\s*(\d{3,4})", new)
+            code = mm.group(1) if mm else ""
         rows.append({
             "entity": ent,
             "paid": str(g(r, "Paid Account") or "").strip(),
             "project": str(g(r, "Project Name") or "").strip(),
             "date": to_date(g(r, "Posting Date")),
             "old": str(g(r, "TDS Section (Old)") or "").replace("  ", " ").strip(),
-            "code": _code_cell(g(r, "Section Code")),
-            "new": str(g(r, "TDS Section (New)") or "").strip(),
+            "code": code,
+            "new": new,
             "amt": _num(g(r, "Credit (INR)")),
             "vno": str(g(r, "Voucher No") or "").strip(),
             "vih": str(g(r, "VIH") or "").strip(),
