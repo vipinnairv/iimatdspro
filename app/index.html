@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TDS Desk, CIIE Initiatives</title>
+<meta name="author" content="Vipin Nair">
+<meta name="copyright" content="(c) 2026 Vipin Nair. All rights reserved.">
+<style>
+/* VOICE: MiyeeBooks accounting desk, calm and exact, for a finance team
+   IDEA: a TDS register book with a challan counterfoil for each payment
+   PICTURE: saffron top bar, then the working itself: stat cards, challan stubs, review tables
+   COLOUR and TYPE: MiyeeBooks saffron #c05407, India green #138808, warm paper ground; Calibri
+   LAYOUT: top bar, tab menu, page head with actions, cards in a 1240px column */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f7f4f0,#15120f);--surface:light-dark(#ffffff,#211c17);--surface-2:light-dark(#faf6f1,#2a231c);
+  --ink:light-dark(#1a2733,#e4ebf3);--ink-2:light-dark(#3c4c5b,#aebdcc);--ink-3:light-dark(#6b7b8a,#8b9cad);
+  --line:light-dark(#ece5dc,#3a3027);--line-2:light-dark(#ddd2c4,#4a3d31);
+  --primary:light-dark(#c05407,#f08a3c);--primary-2:light-dark(#a9470a,#f5a060);--primary-soft:light-dark(#fff0e2,#3a2412);
+  --accent:light-dark(#138808,#4fbf4a);--accent-soft:light-dark(#e7f4e4,#16301a);
+  --danger:light-dark(#d93a3f,#ef6a6e);--danger-soft:light-dark(#fdeced,#3a181a);--warning:light-dark(#b45f00,#e0983a);--warning-soft:light-dark(#fff4e0,#3a2a12);
+  --info:light-dark(#5b53d8,#8b84ec);--info-soft:light-dark(#ecebfb,#1e1c3a);--teal:light-dark(#0a8f8f,#33bcbc);--teal-soft:light-dark(#e2f6f6,#123030);
+  --r:10px;--shadow-sm:0 1px 2px rgba(26,39,51,.06),0 1px 3px rgba(26,39,51,.05)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 Calibri,"Segoe UI",Candara,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+.hide{display:none!important}.muted{color:var(--ink-3)}.sm{font-size:12.5px}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--ink-3);font-weight:700;background:var(--surface-2);white-space:nowrap}
+tfoot td{font-weight:700;border-bottom:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--ink-3)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.topbar{background:linear-gradient(90deg,#a9470a 0%,#c05407 55%,#c85a08 100%);color:#fff8f0;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;padding:8px 20px;flex-wrap:wrap}
+:root[data-theme=dark] .topbar{background:linear-gradient(90deg,#3a1d08,#5a2c0c)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .topbar{background:linear-gradient(90deg,#3a1d08,#5a2c0c)}}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:34px;height:34px;flex:none}
+.brand-mark{font-family:Calibri,"Segoe UI",sans-serif;font-weight:700;font-size:22px;letter-spacing:-.3px;color:#fff;white-space:nowrap;line-height:1}
+.brand-mark .dot{color:#ffd166}
+.brand-tag{font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:#ffe2c4;border-left:1px solid rgba(255,255,255,.3);padding:4px 0 4px 12px;white-space:nowrap}
+.tb-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tb-pill{height:30px;display:inline-flex;align-items:center;padding:0 12px;border-radius:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);font-size:12px;font-weight:600;white-space:nowrap}
+.tb-pill.ok::before{content:"";width:8px;height:8px;border-radius:50%;background:#7ee2a8;margin-right:7px}
+.tb-pill.local::before{content:"";width:8px;height:8px;border-radius:50%;background:#ffd166;margin-right:7px}
+.hmenu{display:flex;flex-wrap:wrap;gap:2px;background:var(--surface);border-bottom:1px solid var(--line);padding:0 14px;position:sticky;top:0;z-index:20}
+.hmenu button{background:none;border:0;border-bottom:2px solid transparent;color:var(--ink-2);font-size:13.5px;font-weight:600;padding:12px 14px;cursor:pointer;min-height:44px}
+.hmenu button:hover{color:var(--ink);background:var(--surface-2)}
+.hmenu button[aria-current=page]{color:var(--primary);border-bottom-color:var(--primary)}
+.hmenu button:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+</style>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb066"/><stop offset=".6" stop-color="#e06a12"/><stop offset="1" stop-color="#8a3a05"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lg)" stroke="rgba(255,255,255,.45)"/><text x="31" y="43" font-family="Georgia,serif" font-size="28" font-weight="700" fill="#fff" text-anchor="middle">TDS</text><circle cx="52" cy="12" r="7" fill="#fff"/><circle cx="52" cy="12" r="5" fill="#138808"/></svg>
+    <span class="brand-mark">TDS<span class="dot">.</span>Desk</span>
+    <span class="brand-tag">CIIE Initiatives</span>
+  </div>
+  <div class="tb-right">
+    <span class="tb-pill" id="tbYear">Tax Year 2026-27</span>
+    <span class="tb-pill local" id="tbSync">Master loading</span>
+  </div>
+</header>
+<nav class="hmenu" id="menu" aria-label="Sections">
+  <button type="button" data-p="month" aria-current="page">Monthly working</button>
+  <button type="button" data-p="ret">Quarterly return (Form 140)</button>
+  <button type="button" data-p="mast">Masters</button>
+  <button type="button" data-p="guide">Guide</button>
+</nav>
+
+<style>
+.main{max-width:1240px;margin:0 auto;padding:22px max(3vw,14px) 10px}
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.page-title{font-size:clamp(24px,3vw,30px);font-weight:700;letter-spacing:-.4px}
+.page-sub{color:var(--ink-3);font-size:13px;margin-top:3px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 15px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--ink-3);color:var(--ink)}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-2);color:#fff}
+.btn-accent{background:var(--accent);border-color:var(--accent);color:#fff}.btn-accent:hover{color:#fff;filter:brightness(.95)}
+.btn-sm{min-height:32px;padding:0 10px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm);margin-bottom:18px}
+.card-head{padding:13px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.card-title{font-size:17px;font-weight:700}
+.card-body{padding:16px 18px}
+.step{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--primary-soft);color:var(--primary);font-weight:700;font-size:12px;align-items:center;justify-content:center;margin-right:8px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.stat{border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;position:relative;overflow:hidden;box-shadow:var(--shadow-sm);--sc:var(--primary);--scs:var(--primary-soft);background:linear-gradient(180deg,var(--scs) 0%,var(--surface) 62%)}
+.stat::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--sc)}
+.stat span{display:block;font-size:12px;color:var(--ink-3);font-weight:600}
+.stat strong{display:block;font-size:clamp(20px,2.3vw,25px);font-weight:700;white-space:nowrap;margin-top:2px}
+.stat small{color:var(--ink-3);font-size:11.5px}
+.st-g{--sc:var(--accent);--scs:var(--accent-soft)}.st-i{--sc:var(--info);--scs:var(--info-soft)}.st-t{--sc:var(--teal);--scs:var(--teal-soft)}.st-d{--sc:var(--danger);--scs:var(--danger-soft)}
+.drop{border:2px dashed var(--line-2);border-radius:var(--r);background:var(--surface-2);min-height:120px;display:grid;place-items:center;text-align:center;padding:18px;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--primary);background:var(--primary-soft)}
+.drop b{display:block;font-size:16px;color:var(--ink)}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;flex-direction:column;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:12.5px;border-left:4px solid var(--line-2)}
+.chip.ok{border-left-color:var(--accent)}.chip.bad{border-left-color:var(--danger)}
+.pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.p-stop{background:var(--danger-soft);color:var(--danger)}.p-warn{background:var(--warning-soft);color:var(--warning)}.p-ok{background:var(--accent-soft);color:var(--accent)}.p-new{background:var(--info-soft);color:var(--info)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line-2);background:var(--surface);border-radius:999px;padding:6px 14px;min-height:34px;font-weight:600;font-size:12.5px;cursor:pointer;color:var(--ink-2)}
+.tabs button[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:#fff}
+.in{width:100%;min-height:36px;padding:6px 9px;border:1px solid var(--line-2);border-radius:7px;background:var(--surface);font-size:14px}
+input.in[type=date]{min-width:136px}
+.in.err{border-color:var(--danger);background:var(--danger-soft)}
+.note{padding:11px 14px;border-radius:var(--r);font-size:13px;margin-bottom:14px}
+.note-a{background:var(--warning-soft);color:var(--warning);border:1px solid color-mix(in srgb,var(--warning) 30%,transparent)}
+.note-g{background:var(--accent-soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+.list{max-height:460px;overflow:auto}
+.credit{max-width:1240px;margin:8px auto 0;padding:16px max(3vw,14px) 28px;border-top:1px solid var(--line);color:var(--ink-3);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.credit b{color:var(--ink-2)}
+</style>
+<main class="main">
+
+<!-- ================= MONTHLY ================= -->
+<section id="p-month">
+  <div class="page-head">
+    <div><h1 class="page-title">Monthly TDS working</h1><p class="page-sub">From the ERPNext GL dumps of FCRA and Non FCRA. Files are read in your browser and never uploaded.</p></div>
+    <div class="actions"><button class="btn btn-primary" id="mDl" type="button" disabled>Download working (.xlsx)</button></div>
+  </div>
+  <div class="card"><div class="card-body">
+    <label class="drop" id="mDrop" for="mPick"><span><b>Drop the FCRA and Non FCRA GL dumps here</b><span class="muted sm">or click to choose. Both files at once, in any order.</span></span></label>
+    <input type="file" id="mPick" accept=".xlsx" multiple class="hide">
+    <div class="files" id="mFiles"></div>
+  </div></div>
+  <div id="mOut" class="hide">
+    <div class="stat-grid" id="mStats"></div>
+    <p class="muted sm" id="mMsg"></p>
+    <div class="card hide" id="mPanBox" style="border-left:4px solid var(--primary)">
+      <div class="card-head"><h2 class="card-title">New suppliers need a PAN</h2><span class="muted sm">Saved to the master, then the working is rebuilt</span></div>
+      <div class="card-body"><div id="mPanRows"></div><p style="margin-top:12px"><button class="btn btn-primary" id="mPanSave" type="button">Save PAN and rebuild</button> <span class="muted sm" id="mPanMsg"></span></p></div>
+    </div>
+    <div class="two">
+      <div class="card"><div class="card-head"><h2 class="card-title">TDS by payment code</h2><span class="muted sm">for the challan</span></div><div class="scroll"><table id="mCode"></table></div></div>
+      <div class="card"><div class="card-head"><h2 class="card-title">Challans to pay</h2><span class="muted sm">one per entity and nature</span></div><div class="scroll"><table id="mSlots" class="stack"></table></div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2 class="card-title">Review</h2><div class="tabs" id="mTabs"><button type="button" data-v="x" aria-pressed="true">Points to check</button><button type="button" data-v="l" aria-pressed="false">All TDS lines</button><button type="button" data-v="g" aria-pressed="false">GL reconciliation</button></div></div>
+      <div class="scroll list" id="mView"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RETURN ================= -->
+<section id="p-ret" class="hide">
+  <div class="page-head">
+    <div><h1 class="page-title">Quarterly return, Form 140</h1><p class="page-sub">Builds the Saral TDS import file (Deductor, DedMaster, Deduction and Challan sheets) from the quarter's three monthly workings.</p></div>
+    <div class="actions"><button class="btn" id="rDlRev" type="button" disabled>Review workbook</button><button class="btn btn-primary" id="rDl" type="button" disabled>Download Saral file</button></div>
+  </div>
+  <div class="two">
+    <div class="card"><div class="card-head"><h2 class="card-title"><span class="step">1</span>Last quarter's Saral file</h2></div><div class="card-body">
+      <label class="drop" id="rDrop1" for="rPick1"><span><b>Drop last quarter's return file</b><span class="muted sm">For Q3, the final Q2 file. Its deductor details and deductee master carry forward.</span></span></label>
+      <input type="file" id="rPick1" accept=".xlsx" class="hide"><div class="files" id="rFiles1"></div>
+    </div></div>
+    <div class="card"><div class="card-head"><h2 class="card-title"><span class="step">2</span>Monthly TDS workings</h2></div><div class="card-body">
+      <label class="drop" id="rDrop2" for="rPick2"><span><b>Drop the three monthly workings</b><span class="muted sm">Files downloaded from this app, or your earlier TDS Working files.</span></span></label>
+      <input type="file" id="rPick2" accept=".xlsx" multiple class="hide"><div class="files" id="rFiles2"></div>
+    </div></div>
+  </div>
+  <div class="card"><div class="card-head"><h2 class="card-title"><span class="step">3</span>Challans paid</h2><span class="muted sm" id="rChMsg">Load the monthly workings to see the challans needed</span></div>
+    <div class="scroll"><table id="rCh" class="stack"></table></div>
+    <div class="card-body" style="border-top:1px solid var(--line)">
+      <h3 style="font-size:15px;margin-bottom:6px">Older challans used against this quarter</h3>
+      <p class="muted sm" style="margin-bottom:8px">For example an unconsumed March challan. Enter the part used; the app links deductions of that code to it and splits one deduction if needed.</p>
+      <div class="scroll"><table id="rOld" class="stack"></table></div>
+      <p style="margin-top:10px"><button class="btn btn-sm" id="rOldAdd" type="button">Add older challan</button></p>
+    </div>
+  </div>
+  <div class="card"><div class="card-head"><h2 class="card-title"><span class="step">4</span>Nil or lower deduction entries</h2><span class="muted sm">Payments reported without TDS, for example under a section 395 certificate</span></div>
+    <div class="scroll"><table id="rNil" class="stack"></table></div>
+    <div class="card-body"><button class="btn btn-sm" id="rNilAdd" type="button">Add entry</button> <span class="muted sm" id="rSaveMsg"></span></div>
+  </div>
+  <div class="card" id="rReview"><div class="card-head"><h2 class="card-title"><span class="step">5</span>Review and control totals</h2><span class="muted sm" id="rQ"></span></div>
+    <div class="card-body"><div class="stat-grid" id="rStats" style="margin-bottom:12px"></div><div id="rIssues"></div><p class="muted sm" id="rDlMsg"></p></div>
+  </div>
+</section>
+
+<!-- ================= MASTERS ================= -->
+<section id="p-mast" class="hide">
+  <div class="page-head">
+    <div><h1 class="page-title">Masters</h1><p class="page-sub" id="mastMsg">Supplier PAN list and projects, shared by everyone using this app.</p></div>
+    <div class="actions"><button class="btn" id="mExp" type="button">Download master</button><label class="btn" for="mImp">Import master</label><input type="file" id="mImp" accept=".xlsx" class="hide"></div>
+  </div>
+  <div class="card"><div class="card-head"><h2 class="card-title">Learn PANs from files</h2><span class="muted sm">Any TDS working, payment calculation sheet or Saral return file</span></div><div class="card-body">
+    <label class="drop" id="lDrop" for="lPick" style="min-height:90px"><span><b>Drop files to learn supplier PANs</b><span class="muted sm">Only names with a valid PAN that are not already in the master are added.</span></span></label>
+    <input type="file" id="lPick" accept=".xlsx" multiple class="hide"><p class="muted sm" id="lMsg" style="margin-top:8px"></p>
+  </div></div>
+  <div class="two">
+    <div class="card"><div class="card-head"><h2 class="card-title">Suppliers and PAN</h2><span class="muted sm" id="sCount"></span></div><div class="card-body">
+      <input class="in" type="text" id="sq" placeholder="Search supplier or PAN" aria-label="Search suppliers">
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 130px auto;gap:8px;margin:10px 0"><input class="in" type="text" id="sn" placeholder="Supplier name" aria-label="New supplier"><input class="in" type="text" id="sp" placeholder="PAN" maxlength="10" aria-label="New PAN"><button class="btn" id="sAdd" type="button">Add</button></div>
+      <div class="list"><table id="sTab"></table></div></div></div>
+    <div class="card"><div class="card-head"><h2 class="card-title">Projects</h2></div><div class="card-body">
+      <p class="muted sm" style="margin-bottom:8px">GL cost centres are matched to these names by their starting text. Tick Own bank for Non FC projects whose TDS is paid from the project's own account.</p>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;margin-bottom:10px"><input class="in" type="text" id="pn" placeholder="Project name" aria-label="New project"><select class="in" id="pe" aria-label="Entity"><option>FCRA</option><option>Non FC</option></select><button class="btn" id="pAdd" type="button">Add</button></div>
+      <div class="list"><table id="pTab"></table></div></div></div>
+  </div>
+</section>
+
+<!-- ================= GUIDE ================= -->
+<section id="p-guide" class="hide">
+  <div class="page-head"><div><h1 class="page-title">Guide</h1><p class="page-sub">How the desk works, month by month and quarter by quarter.</p></div></div>
+  <div class="two">
+    <div class="card"><div class="card-head"><h2 class="card-title">Every month</h2></div><div class="card-body sm">
+      <ol style="margin:0;padding-left:18px;display:grid;gap:6px">
+        <li>Export the GL for the month from ERPNext for FCRA and for Non FCRA.</li>
+        <li>Drop both files on Monthly working. TDS lines are picked from the TDS ledgers; the taxable value and rate are read from the voucher narration.</li>
+        <li>Give a PAN for any new supplier once. It is kept in the master.</li>
+        <li>Clear the points to check, especially reversals, duplicates and lines with no taxable value in the narration.</li>
+        <li>Pay one challan for each entity and nature as listed under Challans to pay, before the 7th. Salary TDS goes under code 1002.</li>
+        <li>Download the working and keep it; it feeds the quarterly return.</li>
+      </ol></div></div>
+    <div class="card"><div class="card-head"><h2 class="card-title">Every quarter</h2></div><div class="card-body sm">
+      <ol style="margin:0;padding-left:18px;display:grid;gap:6px">
+        <li>Drop last quarter's final Saral file and the three monthly workings.</li>
+        <li>Enter each challan's number, date, BSR code and amount. Add any older challan used, and any nil or lower deduction payments.</li>
+        <li>Clear every item marked Must fix. Compare the control totals with your books.</li>
+        <li>Download the Saral file, import it in Saral TDS, generate the FVU file and file Form 140.</li>
+        <li>Keep the filed Saral file; it is next quarter's step 1.</li>
+      </ol>
+      <p class="muted" style="margin-top:10px">The salary return (Form 138) needs employee wise payroll data and is not built here.</p></div></div>
+  </div>
+  <div class="card"><div class="card-head"><h2 class="card-title">Licence</h2></div><div class="card-body sm">
+    <p>TDS Desk was prepared by Vipin Nair for the internal use of CIIE Initiatives. The software, its screens and its code are the property of Vipin Nair. All rights reserved.</p>
+    <p style="margin-top:6px">It may not be copied, downloaded for use elsewhere, distributed, resold or offered free of charge to anyone outside CIIE Initiatives without written permission. Access is given only to people the owner shares it with.</p>
+  </div></div>
+</section>
+</main>
+<footer class="credit"><span>Prepared by <b>Vipin Nair</b> for <b>CIIE Initiatives</b></span><span>&copy; 2026 Vipin Nair. All rights reserved. For CIIE Initiatives' internal use only; not for copying or redistribution.</span></footer>
+
+<script>
+{
+/* TDS Desk core. Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved. */
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+/* ================= zip ================= */
+async function inflate(b) { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()); }
+async function deflate(b) { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); }
+async function unzip(buf) {
+  const u = new Uint8Array(buf), dv = new DataView(u.buffer, u.byteOffset, u.byteLength);
+  let e = -1;
+  for (let i = u.length - 22; i >= Math.max(0, u.length - 65558); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error("This is not an Excel (.xlsx) file");
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const ent = new Map();
+  for (let k = 0; k < n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error("The Excel file looks damaged");
+    const m = dv.getUint16(p + 10, true), cs = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true),
+      xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    const name = dec.decode(u.subarray(p + 46, p + 46 + nl));
+    const ln = dv.getUint16(lo + 26, true), lx = dv.getUint16(lo + 28, true), st = lo + 30 + ln + lx;
+    ent.set(name, { m, data: u.subarray(st, st + cs) });
+    p += 46 + nl + xl + cl;
+  }
+  const bytes = async name => { const f = ent.get(name); if (!f) return null; if (f.m === 8) return inflate(f.data); if (f.m === 0) return f.data; throw new Error("Unsupported compression in Excel file"); };
+  return { names: [...ent.keys()], bytes, text: async name => { const b = await bytes(name); return b ? dec.decode(b) : null; } };
+}
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function zip(files) {
+  const parts = [], cd = []; let off = 0;
+  for (const f of files) {
+    const nb = enc.encode(f.name), raw = typeof f.data === "string" ? enc.encode(f.data) : f.data, crc = crc32(raw);
+    let d = raw, m = 0;
+    if (raw.length > 64) { const z = await deflate(raw); if (z.length < raw.length) { d = z; m = 8; } }
+    const h = new Uint8Array(30 + nb.length), v = new DataView(h.buffer);
+    v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true); v.setUint16(8, m, true); v.setUint16(12, 0x21, true);
+    v.setUint32(14, crc, true); v.setUint32(18, d.length, true); v.setUint32(22, raw.length, true); v.setUint16(26, nb.length, true); h.set(nb, 30);
+    const c = new Uint8Array(46 + nb.length), w = new DataView(c.buffer);
+    w.setUint32(0, 0x02014b50, true); w.setUint16(4, 20, true); w.setUint16(6, 20, true); w.setUint16(8, 0x0800, true); w.setUint16(10, m, true); w.setUint16(14, 0x21, true);
+    w.setUint32(16, crc, true); w.setUint32(20, d.length, true); w.setUint32(24, raw.length, true); w.setUint16(28, nb.length, true); w.setUint32(42, off, true); c.set(nb, 46);
+    parts.push(h, d); cd.push(c); off += h.length + d.length;
+  }
+  const cdl = cd.reduce((a, b) => a + b.length, 0), e = new Uint8Array(22), x = new DataView(e.buffer);
+  x.setUint32(0, 0x06054b50, true); x.setUint16(8, files.length, true); x.setUint16(10, files.length, true); x.setUint32(12, cdl, true); x.setUint32(16, off, true);
+  const all = new Uint8Array(off + cdl + 22); let p = 0; for (const a of [...parts, ...cd, e]) { all.set(a, p); p += a.length; } return all;
+}
+
+/* ================= xlsx read ================= */
+const ent = s => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (m, c) => c[0] === "#"
+  ? String.fromCodePoint(c[1].toLowerCase() === "x" ? parseInt(c.slice(2), 16) : parseInt(c.slice(1), 10))
+  : { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[c.toLowerCase()]);
+const attrs = s => { const o = {}; s.replace(/([\w:]+)="([^"]*)"/g, (m, k, v) => { o[k] = ent(v); return m; }); return o; };
+function tText(x) { let s = ""; x.replace(/<rPh[\s\S]*?<\/rPh>/g, "").replace(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g, (m, a) => { s += a; return m; }); return ent(s); }
+function colIdx(ref) { let n = 0; for (const ch of ref.replace(/\d+/g, "")) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; }
+const colL = n => { let s = ""; n++; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = (n - m - 1) / 26; } return s; };
+function parseSST(x) { const ss = []; if (x) for (const m of x.match(/<si>[\s\S]*?<\/si>|<si\/>/g) || []) ss.push(tText(m)); return ss; }
+function sheetToAoa(xml, ss) {
+  const rows = [];
+  for (const rm of xml.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+    const ra = attrs(rm[1]); const r = ra.r ? +ra.r - 1 : rows.length; const row = []; let auto = 0;
+    for (const cm of (rm[2] || "").matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+      const a = attrs(cm[1]), body = cm[2] || "", ci = a.r ? colIdx(a.r) : auto; auto = ci + 1;
+      const vm = body.match(/<v>([\s\S]*?)<\/v>/), v = vm ? ent(vm[1]) : null;
+      row[ci] = a.t === "s" ? (v == null ? null : ss[+v]) : a.t === "inlineStr" ? tText(body) : a.t === "b" ? v === "1" : (a.t === "str" || a.t === "e") ? v : (v == null || v === "") ? null : +v;
+    }
+    rows[r] = row;
+  }
+  return Array.from(rows, x => x || []);
+}
+async function readBook(buf) {
+  const z = await unzip(buf);
+  const wb = await z.text("xl/workbook.xml"); if (!wb) throw new Error("This is not an Excel workbook");
+  const rels = await z.text("xl/_rels/workbook.xml.rels") || ""; const ss = parseSST(await z.text("xl/sharedStrings.xml"));
+  const relMap = {}; for (const r of rels.match(/<Relationship\b[^>]*>/g) || []) { const b = attrs(r); relMap[b.Id] = b.Target; }
+  const sheets = {}, order = [];
+  for (const m of wb.match(/<sheet\b[^>]*>/g) || []) {
+    const a = attrs(m), t = relMap[a["r:id"]] || ""; const path = t.startsWith("/") ? t.slice(1) : "xl/" + t.replace(/^\.\//, "");
+    order.push(a.name); sheets[a.name] = { path, xml: null };
+  }
+  return { z, ss, order, sheets, aoa: async name => { const s = sheets[name]; if (!s) return null; if (!s.xml) s.xml = await z.text(s.path) || ""; return sheetToAoa(s.xml, ss); } };
+}
+async function readXlsx(buf) { const b = await readBook(buf); return b.aoa(b.order[0]); }
+
+/* ================= helpers ================= */
+const SUFFIX = /\s*-\s*N?FC\s*$/i;
+const baseName = s => String(s ?? "").replace(SUFFIX, "").replace(/\s+/g, " ").trim();
+const keyOf = s => baseName(s).toUpperCase().replace(/[^A-Z0-9]/g, "");
+const norm = s => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const PAN_RE = /^[A-Z]{5}\d{4}[A-Z]$/;
+const TV_RE = /on\s*(?:rs\.?\s*)?([\d,]+(?:\.\d+)?)\s*(?:\/-)?\s*(?:x|\*|at)\s*(\d+(?:\.\d+)?)\s*(?:%|percent)/gi;
+const isTds = a => /TDS/.test(String(a)) && !/Receivable/.test(String(a));
+const isPay = r => /tds\s+payment/i.test(r);
+const rnd = x => Math.sign(x) * Math.round(Math.abs(x) + 1e-7);
+const r2 = x => Math.round(x * 100) / 100;
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+function toSerial(v) {
+  if (typeof v === "number") return v;
+  const s = String(v ?? "").trim(); let m;
+  if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 + 25569;
+  if ((m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/))) return Date.UTC(+m[3], +m[2] - 1, +m[1]) / 864e5 + 25569;
+  if ((m = s.match(/^(\d{1,2})[-/ ]([A-Za-z]{3})[-/ ](\d{4})/))) { const i = MONTHS.findIndex(x => x.slice(0, 3).toLowerCase() === m[2].toLowerCase()); if (i >= 0) return Date.UTC(+m[3], i, +m[1]) / 864e5 + 25569; }
+  return null;
+}
+const serialDate = s => new Date((s - 25569) * 864e5);
+const fmtDate = s => { const d = serialDate(s); return String(d.getUTCDate()).padStart(2, "0") + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + d.getUTCFullYear(); };
+const monthKey = s => { const d = serialDate(s); return d.getUTCFullYear() * 100 + d.getUTCMonth() + 1; };
+const monthName = k => MONTHS[(k % 100) - 1] + " " + Math.floor(k / 100);
+const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+const natureOfPan = pan => String(pan || "")[3] === "C" ? "Corporate" : "Other than Corporate";
+
+const SEC = {
+  "1002": ["1002-392 [192]", "392", "192", "Salary (non government employees)"],
+  "1023": ["1023-393(1)-6(i) D(a) [194C]", "393(1) 6(i) D(a)", "194C", "Contractor, Individual or HUF"],
+  "1024": ["1024-393(1)-6(i) D(b) [194C]", "393(1) 6(i) D(b)", "194C", "Contractor, others"],
+  "1008": ["1008-393(1)-2(ii) D(a) [194I(a)]", "393(1) 2(ii) D(a)", "194I(a)", "Rent, plant and machinery"],
+  "1009": ["1009-393(1)-2(ii) D(b) [194I(b)]", "393(1) 2(ii) D(b)", "194I(b)", "Rent, land building furniture"],
+  "1026": ["1026-393(1)-6(iii) D(a) [194J(a)]", "393(1) 6(iii) D(a)", "194J(a)", "Fees for technical services"],
+  "1027": ["1027-393(1)-6(iii) D(b) [194J(b)]", "393(1) 6(iii) D(b)", "194J(b)", "Professional fees"],
+  "1028": ["1028-393(1)-6(iii) D(b) [194J]", "393(1) 6(iii) D(b)", "194J", "Director remuneration"],
+};
+const CODE_ORDER = ["1002", "1023", "1024", "1008", "1009", "1026", "1027", "1028"];
+function sectionOf(acc) {
+  const a = String(acc).toLowerCase();
+  if (a.includes("salary")) return "192 B";
+  if (a.includes("contractor")) return "194 C";
+  if (a.includes("rent")) return "194 I";
+  if (a.includes("professional") || a.includes("technical")) return "194 J";
+  return null;
+}
+function newSection(old, rate, pt) {
+  if (old === "192 B") return "1002";
+  if (old === "194 C") { let ind = pt === "P" || pt === "H"; if (!pt) ind = rate === 0.01; return ind ? "1023" : "1024"; }
+  if (old === "194 I") return rate === 0.02 ? "1008" : rate === 0.1 ? "1009" : "";
+  if (old === "194 J") return rate === 0.02 ? "1026" : rate === 0.1 ? "1027" : "";
+  return "";
+}
+/* code from any label used in old and new workings */
+function codeFromLabel(label, old, rate, pan) {
+  const s = String(label ?? ""); const m = s.match(/\b(10\d\d)\b/); if (m && SEC[m[1]]) return m[1];
+  const o = String(old ?? "").replace(/\s+/g, " ").trim().toUpperCase();
+  const pt = String(pan || "")[3] || "";
+  if (/^192/.test(o)) return "1002";
+  if (/194 ?C/.test(o)) return /D\s*\(?a\)?/i.test(s) ? "1023" : /D\s*\(?b\)?/i.test(s) ? "1024" : newSection("194 C", rate, pt);
+  if (/194 ?I/.test(o)) return /D\s*\(?a\)?/i.test(s) ? "1008" : "1009";
+  if (/194 ?J/.test(o)) return /D\s*\(?a\)?/i.test(s) ? "1026" : rate === 0.02 ? "1026" : "1027";
+  return "";
+}
+function parseTv(remark) { const out = []; for (const m of String(remark).matchAll(TV_RE)) out.push([+m[1].replace(/,/g, ""), +m[2]]); return out; }
+function projectOf(cc, projects) {
+  const c = norm(String(cc ?? "").replace(SUFFIX, "")); let best = null;
+  for (const p of projects) { const k = norm(p); if (k && c.startsWith(k) && (!best || k.length > norm(best).length)) best = p; }
+  if (best) return [best, false];
+  const first = String(cc ?? "").replace(SUFFIX, "").split(":")[0].trim();
+  return [first || "Unmapped", true];
+}
+
+/* ================= monthly working from GL dumps ================= */
+function glRecords(aoa) {
+  const hi = aoa.findIndex(r => r.includes("Posting Date") && r.includes("Account"));
+  if (hi < 0) throw new Error("This file does not look like an ERPNext GL dump (no Posting Date and Account columns)");
+  const seen = {}; const head = aoa[hi].map(h => { h = String(h ?? ""); if (seen[h] != null) { seen[h]++; return h + "." + seen[h]; } seen[h] = 0; return h; });
+  const recs = [];
+  for (const r of aoa.slice(hi + 1)) {
+    const o = {}; head.forEach((h, i) => { o[h] = r[i] ?? null; });
+    if (!o.Account || String(o["Posting Date"]).trim() === "Opening") continue;
+    o.dt = toSerial(o["Posting Date"]); o.dr = +o["Debit (INR)"] || 0; o.cr = +o["Credit (INR)"] || 0; o.rem = String(o.Remarks ?? ""); recs.push(o);
+  }
+  const nfc = recs.filter(o => /NFC\s*$/.test(String(o.Account).trim())).length;
+  return { recs, entity: nfc > recs.length / 2 ? "Non FC" : "FCRA" };
+}
+function buildWorking(dumps, master) {
+  const sup = new Map(master.suppliers.map(([n, p]) => [keyOf(n), String(p || "").trim().toUpperCase()]));
+  const own = new Set(master.projects.filter(p => p[2] && p[1] === "Non FC").map(p => p[0]));
+  const rows = [], payRaw = [], gl = [], newSups = new Map(); let maxDt = 0;
+  const order = { "FCRA": 0, "Non FC": 1 };
+  for (const { recs, entity } of [...dumps].sort((a, b) => order[a.entity] - order[b.entity])) {
+    const byV = new Map(); for (const o of recs) { if (!byV.has(o["Voucher No"])) byV.set(o["Voucher No"], []); byV.get(o["Voucher No"]).push(o); if (o.dt > maxDt) maxDt = o.dt; }
+    const projs = master.projects.filter(p => p[1] === entity).map(p => p[0]);
+    const projList = projs.length ? projs : master.projects.map(p => p[0]);
+    const accT = new Map();
+    for (const r of recs.filter(o => isTds(o.Account))) {
+      const t = accT.get(r.Account) || [0, 0]; t[0] += r.cr; if (!isPay(r.rem)) t[1] += r.dr; accT.set(r.Account, t);
+      const old = sectionOf(r.Account), v = byV.get(r["Voucher No"]) || [r], flags = [];
+      let amt;
+      if (r.dr > 0) {
+        if (isPay(r.rem)) { payRaw.push([entity, r.dt, r.Account, r["Voucher No"], r.dr, r.rem.trim()]); continue; }
+        amt = -r.dr; flags.push("Reversal entry. Net it against the original line before the quarterly return");
+      } else amt = r.cr;
+      if (!amt) continue;
+      const withParty = v.filter(o => o.Party != null && o.Party !== "");
+      const sp = withParty.filter(o => String(o["Party Type"]) === "Supplier");
+      const supplier = String(((sp.length ? sp : withParty)[0] || {}).Party ?? "");
+      const cc = r["Cost Center"] || (v.find(o => o["Cost Center"]) || {})["Cost Center"] || "";
+      const [proj, unm] = projectOf(cc, projList);
+      if (unm) flags.push(`Project not in master, taken from cost centre '${cc}'`);
+      const paid = entity === "FCRA" ? "FCRA" : (own.has(proj) ? proj : "General");
+      const invoice = v.filter(o => o.dr > 0 && !isTds(o.Account)).reduce((a, o) => a + o.dr, 0);
+      const vih = String((v.find(o => o["Vendor Invoice"]) || {})["Vendor Invoice"] ?? "");
+      const sinv = String((v.find(o => o["Supplier Invoice No"]) || {})["Supplier Invoice No"] ?? "");
+      const nTds = v.filter(o => isTds(o.Account) && o.cr > 0).length;
+      const base = { entity, paid, proj, dt: r.dt, old, amt, vno: r["Voucher No"], vih, sinv, flags, account: r.Account };
+      if (old === "192 B") {
+        rows.push({ ...base, code: "1002", nw: SEC["1002"][0], vih: "", sinv: "", sup: supplier || `Salary Staff - ${entity === "FCRA" ? "FC" : "NFC"}`, pan: "Salary", invoice: amt, tv: amt, rate: null });
+        continue;
+      }
+      let pan = sup.get(keyOf(supplier));
+      if (supplier && pan === undefined) newSups.set(keyOf(supplier), baseName(supplier));
+      pan = pan || "";
+      if (!pan && amt > 0) flags.push("PAN missing in master");
+      else if (pan && !PAN_RE.test(pan)) flags.push("PAN format looks wrong");
+      const pt = pan.length >= 4 ? pan[3] : "";
+      let tv = null, rate = null;
+      for (const [t, pct] of parseTv(r.rem)) if (rnd(t * pct / 100) === Math.abs(amt)) { tv = t; rate = pct / 100; break; }
+      if (tv == null) {
+        rate = old === "194 C" ? (pt === "P" || pt === "H" ? 0.01 : 0.02) : 0.1;
+        tv = Math.round(Math.abs(amt) / rate);
+        if (amt > 0) flags.push("Taxable value not found in narration, worked back from TDS");
+      }
+      if (amt < 0) tv = -tv;
+      if (old === "194 C" && pt) { const ex = pt === "P" || pt === "H" ? 0.01 : 0.02; if (rate !== ex) flags.push(`194C rate ${rate * 100}% does not suit PAN type ${pt}`); }
+      if ((old === "194 I" || old === "194 J") && rate !== 0.02 && rate !== 0.1) flags.push(`Unusual rate ${rate * 100}%`);
+      if (nTds > 1) flags.push("Voucher has more than one TDS line. Invoice Amount is the full voucher, split it if needed for the return");
+      const code = newSection(old, rate, pt);
+      if (!code) flags.push("Section code could not be fixed");
+      rows.push({ ...base, code, nw: code ? SEC[code][0] : "", sup: supplier, pan, invoice, tv, rate });
+    }
+    for (const [acc, [c, d]] of accT) gl.push({ entity, acc, old: sectionOf(acc), cr: c, rev: d });
+  }
+  const byInv = new Map(), byAmt = new Map();
+  rows.forEach((r, i) => {
+    if (r.old === "192 B" || r.amt < 0) return;
+    const k = keyOf(r.sup), si = r.sinv.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (si) { const kk = k + "|" + si; if (!byInv.has(kk)) byInv.set(kk, []); byInv.get(kk).push(i); }
+    if (r.invoice >= 10000) { const kk = k + "|" + Math.round(r.invoice); if (!byAmt.has(kk)) byAmt.set(kk, []); byAmt.get(kk).push(i); }
+  });
+  for (const [map, msg] of [[byInv, "Same supplier invoice number in another voucher: "], [byAmt, "Same supplier and same invoice amount in: "]])
+    for (const ix of map.values()) { const vs = new Set(ix.map(i => rows[i].vno)); if (vs.size > 1) for (const i of ix) rows[i].flags.push(msg + [...vs].filter(x => x !== rows[i].vno).sort().join(", ")); }
+  rows.sort((a, b) => order[a.entity] - order[b.entity] || (a.old === "192 B") - (b.old === "192 B") || a.dt - b.dt || (a.vno < b.vno ? -1 : a.vno > b.vno ? 1 : 0));
+  const pg = new Map();
+  for (const p of payRaw) { const k = [p[0], p[1], p[2], p[3], p[5]].join("\u0001"); if (pg.has(k)) pg.get(k)[4] += p[4]; else pg.set(k, [...p]); }
+  gl.sort((a, b) => order[a.entity] - order[b.entity] || (a.acc < b.acc ? -1 : 1));
+  const d = serialDate(maxDt || 46000);
+  return { rows, payments: [...pg.values()], gl, newSups: [...newSups.values()].sort(), month: MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear(), mk: d.getUTCFullYear() * 100 + d.getUTCMonth() + 1 };
+}
+const natureOf = r => r.old === "192 B" ? "Salaried" : natureOfPan(r.pan);
+function challan(res) {
+  const codes = [...new Set(res.rows.map(r => r.code).filter(Boolean))].sort((a, b) => CODE_ORDER.indexOf(a) - CODE_ORDER.indexOf(b));
+  return codes.map(c => { const f = sum(res.rows.filter(r => r.code === c && r.entity === "FCRA"), r => r.amt), n = sum(res.rows.filter(r => r.code === c && r.entity === "Non FC"), r => r.amt); return [c, SEC[c][1], SEC[c][2], SEC[c][3], f, n, f + n]; });
+}
+/* one challan per entity and nature, non-salary; salary shown separately */
+function challanSlots(rows) {
+  const m = new Map();
+  for (const r of rows) {
+    if (!r.code) continue;
+    const nat = r.code === "1002" ? "Salary" : natureOfPan(r.pan);
+    const k = [r.entity, nat].join("|");
+    if (!m.has(k)) m.set(k, { entity: r.entity, nature: nat, secs: {} });
+    const s = m.get(k); s.secs[r.code] = (s.secs[r.code] || 0) + r.amt;
+  }
+  const ord = { "Non FC|Corporate": 0, "Non FC|Other than Corporate": 1, "FCRA|Corporate": 2, "FCRA|Other than Corporate": 3, "Non FC|Salary": 4, "FCRA|Salary": 5 };
+  return [...m.values()].sort((a, b) => ord[a.entity + "|" + a.nature] - ord[b.entity + "|" + b.nature]).map(s => ({ ...s, total: sum(Object.values(s.secs), x => x) }));
+}
+
+/* ================= xlsx write (new workbook) ================= */
+const xe = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "");
+function cellXml(ref, c) {
+  if (c == null) return ""; if (typeof c !== "object") c = { v: c };
+  const s = c.s ? ` s="${c.s}"` : "";
+  if (c.f != null) {
+    const r = c.v; let t = "", v = "";
+    if (typeof r === "boolean") { t = ' t="b"'; v = `<v>${r ? 1 : 0}</v>`; }
+    else if (typeof r === "number" && isFinite(r)) v = `<v>${r}</v>`;
+    else if (r != null) { t = ' t="str"'; v = `<v>${xe(r)}</v>`; }
+    return `<c r="${ref}"${s}${t}><f>${xe(c.f)}</f>${v}</c>`;
+  }
+  const v = c.v;
+  if (v == null || v === "") return s ? `<c r="${ref}"${s}/>` : "";
+  if (typeof v === "number") return `<c r="${ref}"${s}><v>${v}</v></c>`;
+  if (typeof v === "boolean") return `<c r="${ref}"${s} t="b"><v>${v ? 1 : 0}</v></c>`;
+  return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
+}
+function sheetXml(sh) {
+  const rows = sh.rows.map((r, i) => r ? `<row r="${i + 1}">${r.map((c, j) => cellXml(colL(j) + (i + 1), c)).join("")}</row>` : "").join("");
+  const cols = sh.widths ? `<cols>${sh.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>` : "";
+  const pane = sh.freeze ? `<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>` : "";
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rows}</sheetData>${sh.filter ? `<autoFilter ref="${sh.filter}"/>` : ""}</worksheet>`;
+}
+function xlsxFile(sheets) {
+  const NS = "http://schemas.openxmlformats.org/";
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0;(#,##0);-"/><numFmt numFmtId="165" formatCode="dd-mm-yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="9" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const defs = sheets.map((s, i) => s.filter ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${s.name}'!${s.filter.replace(/([A-Z]+)(\d+)/g, "$$$1$$$2")}</definedName>` : "").join("");
+  return zip([
+    { name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>` },
+    { name: "_rels/.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${NS}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="${NS}package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>` },
+    { name: "docProps/core.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="${NS}package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Vipin Nair</dc:creator><cp:lastModifiedBy>Vipin Nair</cp:lastModifiedBy><dc:title>CIIE Initiatives TDS</dc:title></cp:coreProperties>` },
+    { name: "xl/workbook.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${NS}officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${xe(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets>${defs ? `<definedNames>${defs}</definedNames>` : ""}<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>` },
+    { name: "xl/_rels/workbook.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="${NS}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="${NS}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+    { name: "xl/styles.xml", data: styles },
+    ...sheets.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: sheetXml(s) })),
+  ]);
+}
+
+function makeWorkbook(res) {
+  const R = res.rows, n = R.length, last = n + 1, tot = last + 1, D = "'TDS Detailed Working'!";
+  const rg = c => `${D}$${c}$2:$${c}$${last}`;
+  const B = v => ({ v, s: 1 }), N = (v, f) => ({ v, f, s: 2 }), NB = (v, f) => ({ v, f, s: 3 });
+  const w = [["Entity", "Paid Account", "Project Name", "Posting Date", "TDS Section (Old)", "Section Code", "TDS Section (New)", "Credit (INR)", "Voucher No", "VIH", "Supplier Invoice No", "Supplier", "PAN", "Type of PAN Holder", "Nature", "Invoice Amount", "Taxable Value", "TDS Rate", "TDS Amt", "Validate", "Remarks"].map(B)];
+  let mism = 0;
+  R.forEach((r, k) => {
+    const i = k + 2, sal = r.old === "192 B", tds = sal ? r.tv : rnd(r.tv * r.rate); if (tds !== r.amt) mism++;
+    w.push([r.entity, r.paid, r.proj, { v: r.dt, s: 4 }, r.old, r.code, r.nw, N(r.amt), r.vno, r.vih, r.sinv, r.sup, r.pan,
+      sal ? null : { v: r.pan.slice(3, 4), f: `MID(M${i},4,1)` }, sal ? "Salaried" : { v: natureOf(r), f: `IF(N${i}="C","Corporate","Other than Corporate")` },
+      N(r.invoice), N(r.tv), sal ? null : { v: r.rate, s: 5 }, N(tds, sal ? `Q${i}` : `ROUND(Q${i}*R${i},0)`), { v: tds === r.amt, f: `H${i}=S${i}` }, r.flags.join("; ")]);
+  });
+  const T = sum(R, r => r.amt);
+  w[tot - 1] = [B("Total"), null, null, null, null, null, null, NB(T, `SUBTOTAL(9,H2:H${last})`), null, null, null, null, null, null, null, null, null, null, NB(T, `SUBTOTAL(9,S2:S${last})`), { v: mism + " mismatch", f: `COUNTIF(T2:T${last},FALSE)&" mismatch"`, s: 1 }];
+  const ch = challan(res), c = [[B(`TDS payable for ${res.month}, code wise`)], null, ["Code", "Section", "Old Section", "Nature of Payment", "FCRA", "Non FC", "Total"].map(B)];
+  ch.forEach((x, j) => { const rr = 4 + j; c.push([x[0], x[1], x[2], x[3], N(x[4], `SUMIFS(${rg("H")},${rg("F")},A${rr},${rg("A")},"FCRA")`), N(x[5], `SUMIFS(${rg("H")},${rg("F")},A${rr},${rg("A")},"Non FC")`), N(x[6], `E${rr}+F${rr}`)]); });
+  const ce = 3 + ch.length;
+  c.push([B("Total"), null, null, null, NB(sum(ch, x => x[4]), `SUM(E4:E${ce})`), NB(sum(ch, x => x[5]), `SUM(F4:F${ce})`), NB(T, `SUM(G4:G${ce})`)]);
+  const slots = challanSlots(R); const c0 = ce + 4;
+  c[c0 - 1] = [B("Challans to pay (one challan for each entity and nature)")];
+  c[c0] = ["Entity", "Nature", "Code", "Amount"].map(B);
+  let rr = c0 + 1;
+  for (const s of slots) for (const code of CODE_ORDER.filter(k => s.secs[k])) {
+    rr++; c[rr - 1] = [s.entity, s.nature, code, N(s.secs[code], `SUMIFS(${rg("H")},${rg("A")},A${rr},${rg("F")},C${rr},${rg("O")},IF(B${rr}="Salary","Salaried",B${rr}))`)];
+  }
+  const NO = ["Other than Corporate", "Corporate", "Salaried"], combos = [], seen = new Set();
+  for (const r of R) { const k = [r.entity, natureOf(r), r.old, r.nw]; const kk = k.join("|"); if (!seen.has(kk)) { seen.add(kk); combos.push(k); } }
+  combos.sort((a, b) => (a[0] === b[0] ? 0 : a[0] === "FCRA" ? -1 : 1) || NO.indexOf(a[1]) - NO.indexOf(b[1]) || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0) || (a[3] < b[3] ? -1 : 1));
+  const s = [["Entity", "Nature", "TDS Section (Old)", "TDS Section (New)", "Total"].map(B)];
+  combos.forEach((k, j) => { const r0 = j + 2; s.push([...k, N(sum(R.filter(r => r.entity === k[0] && natureOf(r) === k[1] && r.old === k[2] && r.nw === k[3]), r => r.amt), `SUMIFS(${rg("H")},${rg("A")},A${r0},${rg("O")},B${r0},${rg("E")},C${r0},${rg("G")},D${r0})`)]); });
+  s.push([B("Grand Total"), null, null, null, NB(T, `SUM(E2:E${combos.length + 1})`)]);
+  const secs = ["192 B", "194 C", "194 I", "194 J"], p = [["Entity", "Paid Account", "Project Name", ...secs, "Total"].map(B)];
+  const keys = [...new Map(R.map(r => [[r.entity, r.paid, r.proj].join("|"), [r.entity, r.paid, r.proj]])).values()]
+    .sort((a, b) => (a[0] === b[0] ? 0 : a[0] === "FCRA" ? -1 : 1) || ((a[1] !== "General" && a[1] !== "FCRA") - (b[1] !== "General" && b[1] !== "FCRA")) || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) || (a[2] < b[2] ? -1 : 1));
+  keys.forEach((k, j) => { const r0 = j + 2, sub = R.filter(r => r.entity === k[0] && r.paid === k[1] && r.proj === k[2]);
+    p.push([...k, ...secs.map((sc, si) => N(sum(sub.filter(r => r.old === sc), r => r.amt), `SUMIFS(${rg("H")},${rg("A")},$A${r0},${rg("B")},$B${r0},${rg("C")},$C${r0},${rg("E")},${colL(3 + si)}$1)`)), N(sum(sub, r => r.amt), `SUM(D${r0}:G${r0})`)]); });
+  const pe = keys.length + 1;
+  p.push([B("Total"), null, null, ...secs.map((sc, si) => NB(sum(R.filter(r => r.old === sc), r => r.amt), `SUM(${colL(3 + si)}2:${colL(3 + si)}${pe})`)), NB(T, `SUM(H2:H${pe})`)]);
+  const t0 = pe + 4, ownP = [...new Set(R.filter(r => r.entity === "Non FC" && r.paid !== "General").map(r => r.paid))].sort();
+  p[t0 - 1] = [B("Internal transfer to General bank (Non FC projects paid from own bank)")];
+  p[t0] = ["From", "To", "Amount", "JV No (fill after passing)"].map(B);
+  ownP.forEach((o, j) => { const r0 = t0 + 2 + j; p[r0 - 1] = [o, "General", N(sum(R.filter(r => r.entity === "Non FC" && r.paid === o), r => r.amt), `SUMIFS(${rg("H")},${rg("A")},"Non FC",${rg("B")},A${r0})`)]; });
+  const te = t0 + 1 + ownP.length;
+  p[te] = [B("Total"), null, NB(sum(R.filter(r => r.entity === "Non FC" && r.paid !== "General"), r => r.amt), ownP.length ? `SUM(C${t0 + 2}:C${te})` : "0")];
+  const g = [["Entity", "TDS Ledger", "Old Section", "GL Credit", "Reversals (Dr other than payment)", "Net as per GL", "As per Working", "Difference"].map(B)];
+  res.gl.forEach((x, j) => { const r0 = j + 2, wk = sum(R.filter(r => r.entity === x.entity && r.old === x.old), r => r.amt);
+    g.push([x.entity, x.acc, x.old, N(x.cr), N(x.rev), N(x.cr - x.rev, `D${r0}-E${r0}`), N(wk, `SUMIFS(${rg("H")},${rg("A")},A${r0},${rg("E")},C${r0})`), N(x.cr - x.rev - wk, `F${r0}-G${r0}`)]); });
+  const gj = res.gl.length + 2, gs = f => sum(res.gl, f);
+  g.push([B("Total"), null, null, NB(gs(x => x.cr), `SUM(D2:D${gj - 1})`), NB(gs(x => x.rev), `SUM(E2:E${gj - 1})`), NB(gs(x => x.cr - x.rev), `SUM(F2:F${gj - 1})`), NB(T, `SUM(G2:G${gj - 1})`), NB(gs(x => x.cr - x.rev) - T, `SUM(H2:H${gj - 1})`)]);
+  g.push(["GL Credit and Reversals are taken from the GL dumps as values. Working column is a formula on the Detailed Working."]);
+  const p0 = gj + 3;
+  g[p0 - 1] = [B("TDS of earlier month paid during this month (for information, not part of this month's working)")];
+  g[p0] = ["Entity", "Date", "TDS Ledger", "Voucher No", "Amount", "Narration"].map(B);
+  res.payments.forEach((x, k) => { g[p0 + 1 + k] = [x[0], { v: x[1], s: 4 }, x[2], x[3], N(x[4]), x[5]]; });
+  const pe2 = p0 + 1 + res.payments.length;
+  g[pe2] = [B("Total"), null, null, null, NB(sum(res.payments, x => x[4]), `SUM(E${p0 + 2}:E${pe2})`)];
+  const x = [["Row in Working", "Entity", "Voucher No", "Supplier", "TDS", "Point to check"].map(B)];
+  R.forEach((r, k) => r.flags.forEach(f => x.push([k + 2, r.entity, r.vno, r.sup, N(r.amt), f])));
+  if (x.length === 1) x.push(["No exceptions"]);
+  return xlsxFile([
+    { name: "TDS Detailed Working", rows: w, freeze: true, filter: `A1:U${last}`, widths: [8, 16, 24, 12, 10, 8, 34, 12, 22, 10, 22, 40, 12, 8, 20, 13, 13, 8, 11, 9, 70] },
+    { name: "Challan Summary", rows: c, widths: [10, 22, 12, 34, 14, 14, 14] },
+    { name: "Summary", rows: s, widths: [10, 22, 16, 40, 14] },
+    { name: "Project Summary", rows: p, widths: [10, 18, 28, 12, 12, 12, 12, 13] },
+    { name: "GL Reconciliation", rows: g, widths: [10, 52, 12, 14, 14, 14, 14, 12] },
+    { name: "Exceptions", rows: x, widths: [10, 8, 22, 42, 12, 90] },
+  ]);
+}
+function masterWorkbook(m) {
+  const B = v => ({ v, s: 1 });
+  return xlsxFile([
+    { name: "Suppliers", rows: [["Supplier", "PAN"].map(B), ...m.suppliers.map(s => [s[0], s[1] || ""])], widths: [50, 14] },
+    { name: "Projects", rows: [["Project", "Entity", "Paid from own bank (Non FC)"].map(B), ...m.projects.map(p => [p[0], p[1], p[2] ? "Yes" : ""])], widths: [32, 10, 26] },
+  ]);
+}
+function masterFromSheets(sh) {
+  const sup = [], pro = [];
+  for (const r of (sh.Suppliers || []).slice(1)) if (r[0]) sup.push([String(r[0]).trim(), String(r[1] ?? "").trim().toUpperCase()]);
+  for (const r of (sh.Projects || []).slice(1)) if (r[0]) pro.push([String(r[0]).trim(), String(r[1] ?? "FCRA").trim(), String(r[2] ?? "").trim().toLowerCase() === "yes"]);
+  return { suppliers: sup, projects: pro };
+}
+
+/* ================= learning PANs from any file ================= */
+/* returns [[name, pan], ...] found in a TDS working, payment sheet or Saral return file */
+async function learnFromBook(book) {
+  const out = [];
+  const add = (n, p) => { p = String(p ?? "").trim().toUpperCase(); n = baseName(n); if (n && PAN_RE.test(p)) out.push([n, p]); };
+  for (const name of book.order) {
+    const a = await book.aoa(name); if (!a) continue;
+    const hi = a.findIndex(r => r && r.some(c => /^(supplier|name of deductee|name)$/i.test(String(c ?? "").trim())) && r.some(c => String(c ?? "").trim().toUpperCase() === "PAN"));
+    if (hi < 0) continue;
+    const h = a[hi].map(c => String(c ?? "").trim().toLowerCase());
+    const ni = h.findIndex(c => c === "supplier" || c === "name of deductee" || c === "name"), pi = h.indexOf("pan");
+    for (const r of a.slice(hi + 1)) if (r) add(r[ni], r[pi]);
+  }
+  return out;
+}
+
+/* ================= quarterly return (Form 140, Saral TDS import format) ================= */
+/* rows of a monthly TDS Working file (this app's or the older layout) */
+async function workingFromBook(book) {
+  const a = await book.aoa("TDS Detailed Working");
+  if (!a) throw new Error("No 'TDS Detailed Working' sheet in this file");
+  const hi = a.findIndex(r => r && r.includes("Supplier") && r.includes("PAN"));
+  const h = a[hi]; const ix = k => h.findIndex(c => String(c ?? "").trim() === k);
+  const I = { e: ix("Entity"), d: ix("Posting Date"), old: ix("TDS Section (Old)"), nw: ix("TDS Section (New)"), code: ix("Section Code"), amt: ix("Credit (INR)"), v: ix("Voucher No"), sup: ix("Supplier"), pan: ix("PAN"), tv: ix("Taxable Value"), rate: ix("TDS Rate"), q: ix("TDS Amt"), paid: ix("Paid Account") };
+  const rows = [];
+  for (const r of a.slice(hi + 1)) {
+    if (!r || (r[I.e] !== "FCRA" && r[I.e] !== "Non FC")) continue;
+    const old = String(r[I.old] ?? "").replace(/\s+/g, " ").trim(); const pan = String(r[I.pan] ?? "").trim().toUpperCase();
+    const amt = +r[I.amt] || 0, tv = +r[I.tv] || 0; let rate = +r[I.rate]; if (!(rate > 0)) rate = tv ? r2(amt / tv * 100) / 100 : 0;
+    const code = I.code >= 0 && SEC[String(r[I.code])] ? String(r[I.code]) : codeFromLabel(r[I.nw], old, rate, pan);
+    rows.push({ entity: r[I.e], dt: toSerial(r[I.d]), old, code, amt, vno: String(r[I.v] ?? ""), sup: baseName(r[I.sup]), pan, tv, rate, paid: String(r[I.paid] ?? "") });
+  }
+  return rows;
+}
+async function prevReturnFromBook(book) {
+  if (!book.sheets.DedMaster || !book.sheets.Deduction || !book.sheets.Challan) throw new Error("This is not a Saral TDS return file (DedMaster, Deduction and Challan sheets are needed)");
+  const dm = await book.aoa("DedMaster"), dt = await book.aoa("Deductor");
+  const ded = [];
+  for (const r of dm.slice(2)) if (r && r[0] != null && r[2]) ded.push({ sl: +r[0], name: String(r[2]).trim(), id: +r[3] || +r[0], pan: String(r[15] ?? "").trim().toUpperCase(), code: String(r[16] ?? ""), branch: r[18] });
+  const kv = {}; for (const r of dt || []) if (r && r[0] && !(String(r[0]) in kv)) kv[String(r[0]).trim()] = r[1];
+  return { ded, deductor: { name: kv.Name, tan: kv.TAN, pan: kv.PAN, quarter: kv.Quarter, year: kv["Tax Year"], person: dt ? (dt.find(r => r && r[0] === "Name" && r[1] !== kv.Name) || [])[1] : "" } };
+}
+const quarterOf = mk => { const m = mk % 100; return m >= 4 && m <= 6 ? 1 : m >= 7 && m <= 9 ? 2 : m >= 10 && m <= 12 ? 3 : 4; };
+const taxYearOf = mk => { const y = Math.floor(mk / 100), m = mk % 100; const s = m >= 4 ? y : y - 1; return `${s}-${String(s + 1).slice(2)}`; };
+/* subset of row indexes whose tax adds to target exactly */
+function subsetSum(items, target) {
+  target = Math.round(target); if (target <= 0) return [];
+  const par = new Int32Array(target + 1).fill(-1), from = new Int32Array(target + 1).fill(-1); par[0] = -2;
+  for (let i = 0; i < items.length; i++) { const v = Math.round(items[i]); if (v <= 0 || v > target) continue;
+    for (let s = target - v; s >= 0; s--) if (par[s] !== -1 && par[s + v] === -1) { par[s + v] = i; from[s + v] = s; } if (par[target] !== -1) break; }
+  if (par[target] === -1) return null;
+  const pick = []; let s = target; while (s > 0) { pick.push(par[s]); s = from[s]; } return pick;
+}
+/* slot key for a month */
+const slotKey = (mk, entity, nature) => `${mk}|${entity}|${nature}`;
+function returnSlots(rows) {
+  const m = new Map();
+  for (const r of rows) {
+    if (r.code === "1002") continue;
+    const mk = monthKey(r.dt), nat = natureOfPan(r.pan), k = slotKey(mk, r.entity, nat);
+    if (!m.has(k)) m.set(k, { key: k, mk, entity: r.entity, nature: nat, secs: {}, n: 0 });
+    const s = m.get(k); s.secs[r.code] = (s.secs[r.code] || 0) + r.amt; s.n++;
+  }
+  const ord = { "Non FC|Corporate": 0, "Non FC|Other than Corporate": 1, "FCRA|Corporate": 2, "FCRA|Other than Corporate": 3 };
+  return [...m.values()].sort((a, b) => a.mk - b.mk || ord[a.entity + "|" + a.nature] - ord[b.entity + "|" + b.nature]).map(s => ({ ...s, total: sum(Object.values(s.secs), x => x) }));
+}
+/* challans: [{key (slot key) or extra:{mk,entity,nature,code,amount}, no, date (serial), bsr, total}] */
+const REMARKS = { A: "A-Lower Deduction/No Deduction u/s 395(1)", B: "B-No Deduction u/s 393(6)", T: "T-Transporter with Valid PAN (0%)", Y: "Y-Amount Paid/Credited is Under Threshold", Z: "Z-No Deduction/Lower Deduction u/s 400(1)" };
+function buildReturn(monthRows, prev, challans, master, extraRows) {
+  const issues = [], rows = [];
+  const panMaster = new Map((master ? master.suppliers : []).map(([n, p]) => [keyOf(n), p]));
+  for (const r of monthRows) {
+    if (r.code === "1002") continue;
+    if (!r.pan || !PAN_RE.test(r.pan)) { const p = panMaster.get(keyOf(r.sup)); if (p && PAN_RE.test(p)) r.pan = p; }
+    if (r.amt < 0) { issues.push({ level: "stop", text: `Negative TDS line ${r.vno} (${r.amt}). Net the reversal into the original deduction in the monthly working.` }); continue; }
+    if (!r.amt) continue;
+    if (!r.code) issues.push({ level: "stop", text: `No section code for ${r.vno} ${r.sup}` });
+    if (!PAN_RE.test(r.pan)) issues.push({ level: "stop", text: `PAN missing or invalid for ${r.sup} (${r.vno})` });
+    if (rnd(r.tv * r.rate) !== r.amt) issues.push({ level: "warn", text: `${r.vno} ${r.sup}: taxable ${r.tv} x ${r2(r.rate * 100)}% is not ${r.amt}` });
+    rows.push({ ...r });
+  }
+  for (const x of extraRows || []) {
+    const pan = String(x.pan || "").trim().toUpperCase(), dt = toSerial(x.date);
+    if (!PAN_RE.test(pan) || !dt || !SEC[x.code] || !(+x.amount > 0)) { issues.push({ level: "stop", text: `Nil or lower deduction entry for ${x.name || "a deductee"} is incomplete (PAN, date, section and amount are needed)` }); continue; }
+    const tax = Math.round(+x.tax || 0);
+    rows.push({ entity: x.entity || "Non FC", dt, old: "", code: x.code, amt: tax, vno: "Nil/lower entry", sup: baseName(x.name), pan, tv: +x.amount, rate: tax ? r2(tax / x.amount * 100) / 100 : 0, remark: REMARKS[x.remark] || x.remark || "", cert: x.cert || "", nil: true });
+    if (x.remark === "A" && !x.cert) issues.push({ level: "stop", text: `Certificate number is needed for the lower or nil deduction to ${x.name}` });
+  }
+  const slots = returnSlots(rows);
+  const mks = [...new Set(rows.map(r => monthKey(r.dt)))].sort();
+  const quarters = new Set(mks.map(quarterOf)); if (quarters.size > 1) issues.push({ level: "stop", text: "The monthly workings belong to different quarters" });
+  const ded = (prev ? prev.ded : []).map(d => ({ ...d }));
+  const byPan = new Map(); for (const d of ded) if (d.pan && !byPan.has(d.pan)) byPan.set(d.pan, d);
+  let nextSl = ded.reduce((a, d) => Math.max(a, d.sl || 0, d.id || 0), 0) + 1; const newDed = [];
+  for (const r of rows) {
+    let d = byPan.get(r.pan);
+    if (!d) { d = { sl: nextSl, id: nextSl, branch: nextSl, name: r.sup, pan: r.pan, code: r.pan[3] === "C" ? "Companies" : "Other Than Companies", isNew: true }; nextSl++; byPan.set(r.pan, d); ded.push(d); newDed.push(d); }
+    r.ded = d;
+  }
+  const used = []; let serial = 0; const assign = new Map();
+  const list = challans.filter(c => c && (c.key || c.extra));
+  const extras = list.filter(c => c.extra), mains = list.filter(c => c.key);
+  for (const s of slots) {
+    const c = mains.find(x => x.key === s.key);
+    let rest = rows.filter(r => slotKey(monthKey(r.dt), r.entity, natureOfPan(r.pan)) === s.key);
+    for (const x of extras.filter(x => slotKey(x.extra.mk, x.extra.entity, x.extra.nature) === s.key)) {
+      const target = Math.round(+x.extra.amount), cand = rest.filter(r => r.code === x.extra.code && r.amt > 0);
+      if (sum(cand, r => r.amt) < target) { issues.push({ level: "stop", text: `Older challan ${x.no}: ${x.extra.code} deductions in ${monthName(s.mk)} ${s.entity} ${s.nature} add up to less than ${target}` }); continue; }
+      const ser = String(++serial); let picked;
+      const pick = cand.length <= 400 ? subsetSum(cand.map(r => r.amt), target) : null;
+      if (pick) picked = pick.map(i => cand[i]);
+      else {
+        // take the largest deductions and split the last one, as done in the Q2 return
+        picked = []; let left = target;
+        for (const r of [...cand].sort((a, b) => b.amt - a.amt)) {
+          if (left <= 0) break;
+          if (r.amt <= left) { picked.push(r); left -= r.amt; continue; }
+          const partTv = Math.round(left / r.rate), part = { ...r, amt: left, tv: partTv, split: true };
+          r.amt -= left; r.tv = r2(r.tv - partTv); r.split = true;
+          rows.push(part); picked.push(part); left = 0;
+        }
+      }
+      const ps = new Set(picked);
+      for (const r of picked) assign.set(r, { ser, c: x });
+      used.push({ ser, c: x, secs: { [x.extra.code]: target }, slot: s, older: true });
+      rest = rest.filter(r => !ps.has(r));
+    }
+    if (!rest.length) continue;
+    const t = sum(rest, r => r.amt);
+    if (!c || !c.no || !c.date) issues.push({ level: "stop", text: `Challan details missing for ${monthName(s.mk)}, ${s.entity}, ${s.nature} (TDS ${t})` });
+    const ser = String(++serial); const secs = {};
+    for (const r of rest) { assign.set(r, { ser, c: c || {} }); if (r.amt) secs[r.code] = (secs[r.code] || 0) + r.amt; }
+    used.push({ ser, c: c || {}, secs, slot: s });
+  }
+  for (const r of rows) { const a = assign.get(r); r.ser = a ? a.ser : ""; r.paidOn = a && a.c.date ? toSerial(a.c.date) : null; }
+  for (const u of used) {
+    const t = sum(Object.values(u.secs), x => x); u.tds = t;
+    u.total = +u.c.total || t;
+    if (u.c.no && u.total < t) issues.push({ level: "stop", text: `Challan ${u.c.no}: challan amount ${u.total} is less than the TDS ${t} linked to it` });
+    if (u.c.date && toSerial(u.c.date) < Math.min(...rows.filter(r => r.ser === u.ser).map(r => r.dt)) && !u.older) issues.push({ level: "warn", text: `Challan ${u.c.no} is dated before the deductions linked to it` });
+  }
+  rows.sort((a, b) => +a.ser - +b.ser || a.dt - b.dt || (a.vno < b.vno ? -1 : 1));
+  const mk0 = mks[0] || 0;
+  return {
+    rows, used, slots, ded, newDed, issues, quarter: mk0 ? quarterOf(mk0) : 0, taxYear: mk0 ? taxYearOf(mk0) : "", months: mks,
+    totals: { records: rows.length, paid: r2(sum(rows, r => r.tv)), tds: sum(rows, r => r.amt), challans: used.length, challanTotal: sum(used, u => u.total) },
+  };
+}
+
+/* write the Saral TDS file by filling last quarter's file */
+function rowXml(r, cells, ht) { return `<row r="${r}"${ht || ""}>${cells.join("")}</row>`; }
+function tplStyles(xml, row) { const m = xml.match(new RegExp(`<row r="${row}"[^>]*>([\\s\\S]*?)</row>`)); const st = {}; if (m) for (const c of m[1].matchAll(/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>)/g)) { const a = attrs(c[2]); if (a.s) st[c[1]] = a.s; } return st; }
+function cell(ref, v, s, kind) {
+  const sa = s ? ` s="${s}"` : "";
+  if (v == null || v === "") return `<c r="${ref}"${sa}/>`;
+  if (kind === "f") return `<c r="${ref}"${sa}><f>${xe(v.f)}</f><v>${v.v}</v></c>`;
+  if (typeof v === "number") return `<c r="${ref}"${sa}><v>${v}</v></c>`;
+  return `<c r="${ref}"${sa} t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
+}
+function replaceRowsFrom(xml, firstRow, newRowsXml, lastCol) {
+  const head = xml.slice(0, xml.indexOf("<sheetData") ); const sdStart = xml.indexOf("<sheetData"); const sdOpenEnd = xml.indexOf(">", sdStart) + 1;
+  const sdEnd = xml.indexOf("</sheetData>"); const body = sdEnd > 0 ? xml.slice(sdOpenEnd, sdEnd) : "";
+  const keep = (body.match(/<row\b[^>]*?(?:\/>|>[\s\S]*?<\/row>)/g) || []).filter(r => +attrs(r.match(/<row\b([^>]*)/)[1]).r < firstRow).join("");
+  let out = head + "<sheetData>" + keep + newRowsXml + "</sheetData>" + (sdEnd > 0 ? xml.slice(sdEnd + 12) : xml.slice(xml.indexOf("/>", sdStart) + 2));
+  const lastRow = firstRow - 1 + (newRowsXml.match(/<row /g) || []).length;
+  out = out.replace(/<dimension ref="[^"]*"\/>/, `<dimension ref="A1:${lastCol}${Math.max(lastRow, firstRow - 1)}"/>`);
+  return { xml: out, lastRow };
+}
+const DETAIL_COLS = [["K", "L"], ["P", "Q"], ["T", "U"], ["X", "Y"], ["AJ", "AK"], ["AN", "AO"], ["AR", "AS"], ["AV", "AW"], ["AZ", "BA"], ["BD", "BE"], ["BH", "BI"], ["BL", "BM"], ["BP", "BQ"], ["BT", "BU"], ["BX", "BY"], ["CB", "CC"], ["CF", "CG"], ["CJ", "CK"], ["CN", "CO"], ["CR", "CS"]];
+async function writeReturn(tplBuf, ret) {
+  const book = await readBook(tplBuf); const z = book.z;
+  const path = n => book.sheets[n].path; const xmlOf = async n => z.text(path(n));
+  const changed = new Map();
+  // Deduction
+  let dx = await xmlOf("Deduction"); const ds = tplStyles(dx, 3);
+  const cx0 = await xmlOf("Challan"), cs0 = tplStyles(cx0, 4);
+  const styleXml = await z.text("xl/styles.xml");
+  const xfs = ((styleXml.match(/<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/) || ["", ""])[1].match(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g)) || [];
+  const fmtOf = i => +((attrs(((xfs[+i] || "").match(/<xf\b([^>]*)/) || ["", ""])[1]).numFmtId) || 0);
+  const fmtCode = id => { const m = styleXml.match(new RegExp(`<numFmt numFmtId="${id}" formatCode="([^"]*)"`)); return m ? m[1] : ""; };
+  const isDateFmt = id => (id >= 14 && id <= 22) || (id >= 164 && /(d+[^a-z]*m+|m+[^a-z]*y+|d+[^a-z]*y+)/i.test(fmtCode(id).replace(/\[[^\]]*\]/g, "")));
+  const dateStyle = [cs0.E, ds.Q, ds.P].find(x => x && isDateFmt(fmtOf(x))) || "";
+  const general = ds.A && fmtOf(ds.A) === 0 ? ds.A : "";
+  for (const c of Object.keys(ds)) ds[c] = general;
+  ds.Q = dateStyle;
+  const dRows = ret.rows.map((r, i) => { const n = i + 3, S = c => ds[c];
+    return rowXml(n, [cell(`A${n}`, i + 1, S("A")), cell(`B${n}`, r.ded.id, S("B")), cell(`C${n}`, r.ded.name, S("C")), cell(`E${n}`, SEC[r.code][0], S("E")),
+      cell(`G${n}`, r2(r.tv), S("G")), cell(`H${n}`, fmtDate(r.dt), S("H")), cell(`J${n}`, r.rate, S("J")), cell(`K${n}`, r.amt, S("K")),
+      cell(`P${n}`, fmtDate(r.dt), S("P")), cell(`Q${n}`, r.paidOn, S("Q")), cell(`R${n}`, r.ser, S("R")), cell(`V${n}`, r.remark || "", S("V")), cell(`W${n}`, r.cert || "", S("W"))]); }).join("");
+  const d1 = replaceRowsFrom(dx, 3, dRows, "EU"); changed.set(path("Deduction"), d1.xml);
+  // Challan
+  let cx = cx0; const cs = cs0; cs.E = dateStyle; for (const c of Object.keys(cs)) if (c !== "E" && isDateFmt(fmtOf(cs[c]))) cs[c] = general;
+  const cRows = ret.used.map((u, i) => { const n = i + 4, S = c => cs[c]; const cells = [cell(`A${n}`, u.ser, S("A")), cell(`B${n}`, "IT Act 2025", S("B")), cell(`C${n}`, "200-Payable by Taxpayer", S("C")),
+      cell(`D${n}`, String(u.c.no || ""), S("D")), cell(`E${n}`, u.c.date ? toSerial(u.c.date) : null, S("E")), cell(`F${n}`, String(u.c.bsr || "0180002"), S("F")), cell(`G${n}`, "Cash/ePayment", S("G")), cell(`H${n}`, u.total, S("H"))];
+    const codes = CODE_ORDER.filter(k => u.secs[k]); const amts = [];
+    codes.forEach((k, j) => { const [sc, ac] = DETAIL_COLS[j]; cells.push(cell(`${sc}${n}`, SEC[k][0], S(sc))); cells.push(cell(`${ac}${n}`, u.secs[k], S(ac))); amts.push(`${ac}${n}`); });
+    cells.push(cell(`AF${n}`, { f: amts.join("+") || "0", v: u.tds }, S("AF"), "f"));
+    cells.sort((a, b) => colIdx(a.match(/r="([A-Z]+)/)[1]) - colIdx(b.match(/r="([A-Z]+)/)[1]));
+    return rowXml(n, cells); }).join("");
+  changed.set(path("Challan"), replaceRowsFrom(cx, 4, cRows, "CU").xml);
+  // DedMaster: append new deductees
+  let mx = await xmlOf("DedMaster"); const lastRowNo = Math.max(2, ...[...mx.matchAll(/<row r="(\d+)"/g)].map(m => +m[1]));
+  const ms = tplStyles(mx, lastRowNo);
+  const mRows = ret.newDed.map((d, i) => { const n = lastRowNo + 1 + i, S = c => ms[c];
+    return rowXml(n, [cell(`A${n}`, d.sl, S("A")), cell(`C${n}`, d.name, S("C")), cell(`D${n}`, d.id, S("D")), cell(`L${n}`, "All", S("L")), cell(`P${n}`, d.pan, S("P")), cell(`Q${n}`, d.code, S("Q")), cell(`R${n}`, "No", S("R")), cell(`S${n}`, d.branch, S("S"))]); }).join("");
+  if (mRows) { const sdEnd = mx.indexOf("</sheetData>"); mx = mx.slice(0, sdEnd) + mRows + mx.slice(sdEnd); mx = mx.replace(/<dimension ref="([A-Z]+\d+):([A-Z]+)\d+"\/>/, `<dimension ref="$1:$2${lastRowNo + ret.newDed.length}"/>`); }
+  changed.set(path("DedMaster"), mx);
+  // Deductor: quarter and tax year
+  if (book.sheets.Deductor) {
+    let tx = await xmlOf("Deductor");
+    const setB = (label, value) => { const i = book.ss.indexOf(label); if (i < 0) return;
+      const m = tx.match(new RegExp(`<c r="A(\\d+)"[^>]*t="s"[^>]*><v>${i}</v></c>`)); if (!m) return; const rn = m[1];
+      const re = new RegExp(`<c r="B${rn}"([^>]*?)(?:/>|>[\\s\\S]*?</c>)`); const cm = tx.match(re); const s = cm ? (attrs(cm[1]).s || "") : "";
+      const nc = cell(`B${rn}`, value, s); tx = cm ? tx.replace(re, nc) : tx.replace(m[0], m[0] + nc); };
+    setB("Quarter", `Quarter ${ret.quarter}`); setB("Tax Year", ret.taxYear);
+    changed.set(path("Deductor"), tx);
+  }
+  // workbook: filter ranges, drop calc chain
+  let wb = await z.text("xl/workbook.xml");
+  wb = wb.replace(/(<definedName name="_xlnm\._FilterDatabase"[^>]*>Deduction!\$A\$1:\$[A-Z]+\$)\d+/, `$1${ret.rows.length + 2}`)
+         .replace(/(<definedName name="_xlnm\._FilterDatabase"[^>]*>DedMaster!\$A\$1:\$[A-Z]+\$)\d+/, `$1${lastRowNo + ret.newDed.length}`)
+         .replace(/<calcPr\b([^>]*?)\/>/, (m, a) => `<calcPr${a.replace(/\s*fullCalcOnLoad="[^"]*"/, "")} fullCalcOnLoad="1"/>`);
+  changed.set("xl/workbook.xml", wb);
+  let rels = await z.text("xl/_rels/workbook.xml.rels"); rels = rels.replace(/<Relationship [^>]*Target="calcChain\.xml"\/>/, ""); changed.set("xl/_rels/workbook.xml.rels", rels);
+  let ct = await z.text("[Content_Types].xml"); ct = ct.replace(/<Override PartName="\/xl\/calcChain\.xml"[^>]*\/>/, ""); changed.set("[Content_Types].xml", ct);
+  const files = [];
+  for (const name of z.names) { if (name === "xl/calcChain.xml") continue; files.push({ name, data: changed.has(name) ? changed.get(name) : await z.bytes(name) }); }
+  return zip(files);
+}
+/* review workbook: deductee rows and challans in plain form */
+function returnReviewWorkbook(ret) {
+  const B = v => ({ v, s: 1 }), N = v => ({ v, s: 2 });
+  const d = [["Sl", "Challan Serial", "Deductee Id", "Name", "PAN", "Code", "Section", "Amount Paid", "Date", "Rate", "TDS", "Entity", "Voucher No", "New Deductee", "Remarks"].map(B)];
+  ret.rows.forEach((r, i) => d.push([i + 1, r.ser, r.ded.id, r.ded.name, r.pan, r.code, SEC[r.code][0], N(r2(r.tv)), { v: r.dt, s: 4 }, { v: r.rate, s: 5 }, N(r.amt), r.entity, r.vno, r.ded.isNew ? "Yes" : "", [r.split ? "Split across two challans" : "", r.remark ? r.remark + (r.cert ? " " + r.cert : "") : ""].filter(Boolean).join("; ")]));
+  const c = [["Serial", "Challan No", "Date", "BSR", "Month", "Entity", "Nature", "Challan Amount", "TDS linked", "Sections"].map(B)];
+  ret.used.forEach(u => c.push([u.ser, String(u.c.no || ""), u.c.date ? { v: toSerial(u.c.date), s: 4 } : "", String(u.c.bsr || "0180002"), monthName(u.slot.mk) + (u.older ? " (older challan)" : ""), u.slot.entity, u.slot.nature, N(u.total), N(u.tds), CODE_ORDER.filter(k => u.secs[k]).map(k => `${k}: ${u.secs[k]}`).join(", ")]));
+  const t = [["Control totals", ""].map(B), ["Deductee records", ret.totals.records], ["Amount paid", N(ret.totals.paid)], ["Tax deducted", N(ret.totals.tds)], ["Challans", ret.totals.challans], ["Total challan amount", N(ret.totals.challanTotal)], [], [B("Points to check")], ...ret.issues.map(x => [x.level === "stop" ? "Must fix" : "Check", x.text])];
+  return xlsxFile([{ name: "Deductees", rows: d, freeze: true, filter: `A1:O${ret.rows.length + 1}`, widths: [6, 8, 10, 40, 12, 7, 32, 14, 12, 7, 11, 8, 22, 9, 40] }, { name: "Challans", rows: c, widths: [7, 12, 12, 10, 26, 8, 20, 14, 12, 60] }, { name: "Control Totals", rows: t, widths: [22, 90] }]);
+}
+
+
+/* ======================= UI ======================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const inr = n => (n < 0 ? "-" : "") + Math.abs(Math.round(n)).toLocaleString("en-IN");
+const inr2 = n => Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const isoOf = v => { const s = toSerial(v); if (!s) return ""; const d = serialDate(s); return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0"); };
+let master = { suppliers: [], projects: [] }, db = null, dl = null;
+let M = { dumps: [], res: null, view: "x" };
+let R = { prev: null, prevName: "", tpl: null, months: [], ret: null, state: { challans: {}, older: [], nil: [] }, docId: "" };
+
+/* ---------- navigation ---------- */
+$("menu").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; go(b.dataset.p); });
+function go(p) { for (const b of $("menu").children) { if (b.dataset.p === p) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); } for (const s of ["month", "ret", "mast", "guide"]) $("p-" + s).classList.toggle("hide", s !== p); if (location.hash !== "#" + p) history.replaceState(null, "", "#" + p); }
+if (["month", "ret", "mast", "guide"].includes(location.hash.slice(1))) go(location.hash.slice(1));
+function dropZone(zone, input, fn) {
+  const z = $(zone);
+  ["dragenter", "dragover"].forEach(t => z.addEventListener(t, e => { e.preventDefault(); z.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(t => z.addEventListener(t, e => { e.preventDefault(); z.classList.remove("over"); }));
+  z.addEventListener("drop", e => fn([...e.dataTransfer.files].filter(f => /\.xlsx$/i.test(f.name))));
+  $(input).addEventListener("change", e => { fn([...e.target.files]); e.target.value = ""; });
+}
+async function save(filename, bytes, msgEl) {
+  const el = $(msgEl);
+  if (!dl) { el.textContent = "Saving files works when the app is opened inside Claude, in a browser or the desktop app."; return; }
+  try { await dl.save({ filename, data: new Blob([bytes]) }); el.textContent = "Saved " + filename; }
+  catch (e) { el.textContent = e && e.code === "declined" ? "Download cancelled." : "Could not save the file: " + (e && e.message || e); }
+}
+function syncPill() { const p = $("tbSync"); p.className = "tb-pill " + (db ? "ok" : "local"); p.textContent = db ? `Master: ${master.suppliers.length} PANs, shared` : `Master: ${master.suppliers.length} PANs, this session`; }
+
+/* ---------- monthly ---------- */
+dropZone("mDrop", "mPick", async files => {
+  for (const f of files) {
+    try { const g = glRecords(await readXlsx(await f.arrayBuffer())); M.dumps = M.dumps.filter(d => d.entity !== g.entity); M.dumps.push({ ...g, name: f.name }); }
+    catch (e) { M.err = f.name + ": " + e.message; }
+  }
+  mFiles(); mRun();
+});
+function mFiles() {
+  const chip = (e, l) => { const d = M.dumps.find(x => x.entity === e); return `<span class="chip ${d ? "ok" : ""}"><b>${l}</b><span class="muted">${d ? esc(d.name) + " · " + d.recs.length + " GL lines" : "Waiting for file"}</span></span>`; };
+  $("mFiles").innerHTML = chip("FCRA", "FCRA GL dump") + chip("Non FC", "Non FCRA GL dump") + (M.err ? `<span class="chip bad"><b>Not read</b><span class="muted">${esc(M.err)}</span></span>` : "");
+  M.err = "";
+}
+function mRun() { if (!M.dumps.length) return; M.res = buildWorking(M.dumps, master); mRender(); }
+function mRender() {
+  const res = M.res, rows = res.rows, T = sum(rows, r => r.amt), F = sum(rows.filter(r => r.entity === "FCRA"), r => r.amt);
+  const diff = sum(res.gl, x => x.cr - x.rev) - T, nx = sum(rows, r => r.flags.length), sal = sum(rows.filter(r => r.code === "1002"), r => r.amt);
+  const nm = MONTHS[(res.mk % 100) % 12];
+  $("mStats").innerHTML = [["TDS for " + res.month, inr(T), rows.length + " lines, due by 7 " + nm, ""], ["FCRA", inr(F), "", "st-i"], ["Non FC", inr(T - F), "", "st-t"], ["Salary (1002)", inr(sal), "both entities", "st-i"], ["Difference with GL", inr(diff), diff === 0 ? "ties to the TDS ledgers" : "check the GL reconciliation", diff === 0 ? "st-g" : "st-d"], ["Points to check", String(nx), nx ? "see Review" : "none", nx ? "st-d" : "st-g"]]
+    .map(([l, v, s, c]) => `<div class="stat ${c}"><span>${esc(l)}</span><strong>${esc(v)}</strong>${s ? `<small>${esc(s)}</small>` : ""}</div>`).join("");
+  $("mMsg").textContent = M.dumps.length < 2 ? "Only one GL dump is loaded so far." : "";
+  const ch = challan(res);
+  $("mCode").innerHTML = `<thead><tr><th>Code</th><th>Nature</th><th class="num">FCRA</th><th class="num">Non FC</th><th class="num">Total</th></tr></thead><tbody>${ch.map(x => `<tr><td><b>${x[0]}</b></td><td>${esc(x[3])}<br><span class="muted sm">${esc(x[1])}</span></td><td class="num">${inr(x[4])}</td><td class="num">${inr(x[5])}</td><td class="num">${inr(x[6])}</td></tr>`).join("")}</tbody><tfoot><tr><td colspan="2">Total</td><td class="num">${inr(F)}</td><td class="num">${inr(T - F)}</td><td class="num">${inr(T)}</td></tr></tfoot>`;
+  const sl = challanSlots(rows);
+  $("mSlots").innerHTML = `<thead><tr><th>Entity</th><th>Nature</th><th>Codes</th><th class="num">Amount</th></tr></thead><tbody>${sl.map(s => `<tr><td>${esc(s.entity)}</td><td>${esc(s.nature)}</td><td class="sm">${CODE_ORDER.filter(k => s.secs[k]).map(k => `${k}: ${inr(s.secs[k])}`).join("<br>")}</td><td class="num"><b>${inr(s.total)}</b></td></tr>`).join("")}</tbody>`;
+  $("mPanBox").classList.toggle("hide", !res.newSups.length);
+  $("mPanRows").innerHTML = res.newSups.map((s, i) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(s)}</span><input class="in" type="text" maxlength="10" data-i="${i}" placeholder="PAN" aria-label="PAN for ${esc(s)}"></div>`).join("");
+  $("mOut").classList.remove("hide"); $("mDl").disabled = false; mView();
+}
+function mView() {
+  for (const b of $("mTabs").children) b.setAttribute("aria-pressed", b.dataset.v === M.view);
+  const rows = M.res.rows; let h;
+  if (M.view === "x") {
+    const xs = []; rows.forEach((r, k) => r.flags.forEach(f => xs.push([k + 2, r, f])));
+    h = xs.length ? `<table class="stack"><thead><tr><th>Row</th><th>Voucher</th><th>Supplier</th><th class="num">TDS</th><th>Point to check</th></tr></thead><tbody>${xs.map(([k, r, f]) => `<tr><td>${k}</td><td>${esc(r.vno)}</td><td>${esc(r.sup)}</td><td class="num">${inr(r.amt)}</td><td>${esc(f)}</td></tr>`).join("")}</tbody></table>` : `<p class="card-body">No exceptions. Every line has a PAN, a taxable value from the narration and a section code.</p>`;
+  } else if (M.view === "l") {
+    h = `<table><thead><tr><th>Entity</th><th>Date</th><th>Voucher</th><th>Supplier</th><th>PAN</th><th>Code</th><th>Project</th><th class="num">Taxable</th><th class="num">Rate</th><th class="num">TDS</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.entity)}</td><td style="white-space:nowrap">${fmtDate(r.dt)}</td><td>${esc(r.vno)}</td><td>${esc(r.sup)}</td><td>${esc(r.pan)}</td><td>${esc(r.code)}</td><td>${esc(r.proj)}</td><td class="num">${inr(r.tv)}</td><td class="num">${r.rate == null ? "" : r2(r.rate * 100) + "%"}</td><td class="num">${inr(r.amt)}</td></tr>`).join("")}</tbody></table>`;
+  } else {
+    h = `<table class="stack"><thead><tr><th>Entity</th><th>TDS ledger</th><th class="num">GL credit</th><th class="num">Reversals</th><th class="num">Working</th><th class="num">Difference</th></tr></thead><tbody>${M.res.gl.map(x => { const wk = sum(rows.filter(r => r.entity === x.entity && r.old === x.old), r => r.amt); return `<tr><td>${esc(x.entity)}</td><td>${esc(x.acc)}</td><td class="num">${inr(x.cr)}</td><td class="num">${inr(x.rev)}</td><td class="num">${inr(wk)}</td><td class="num">${inr(x.cr - x.rev - wk)}</td></tr>`; }).join("")}</tbody></table><p class="muted sm card-body">Earlier month TDS paid during the month (Rs ${inr(sum(M.res.payments, x => x[4]))}) is kept out and listed in the workbook.</p>`;
+  }
+  $("mView").innerHTML = h;
+}
+$("mTabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b && M.res) { M.view = b.dataset.v; mView(); } });
+$("mDl").addEventListener("click", async () => { if (!M.res) return; $("mMsg").textContent = "Preparing file"; save(`TDS_Working_${M.res.month.replace(" ", "_")}.xlsx`, await makeWorkbook(M.res), "mMsg"); });
+$("mPanSave").addEventListener("click", () => {
+  let bad = 0, added = 0;
+  for (const i of $("mPanRows").querySelectorAll("input")) { const v = i.value.trim().toUpperCase(); if (!v) continue; if (!PAN_RE.test(v)) { bad++; i.classList.add("err"); continue; } master.suppliers.push([M.res.newSups[+i.dataset.i], v]); added++; }
+  $("mPanMsg").textContent = bad ? `${bad} PAN${bad > 1 ? "s do" : " does"} not look right (5 letters, 4 digits, 1 letter).` : "";
+  if (added) saveMaster(`Added ${added} PAN${added > 1 ? "s" : ""}`);
+});
+
+/* ---------- quarterly return ---------- */
+dropZone("rDrop1", "rPick1", async files => {
+  const f = files[0]; if (!f) return;
+  try { const buf = await f.arrayBuffer(); const b = await readBook(buf.slice(0)); R.prev = await prevReturnFromBook(b); R.tpl = buf; R.prevName = f.name; R.err1 = ""; }
+  catch (e) { R.err1 = f.name + ": " + e.message; }
+  rFiles(); rRun();
+});
+dropZone("rDrop2", "rPick2", async files => {
+  for (const f of files) {
+    try { const rows = await workingFromBook(await readBook(await f.arrayBuffer())); const mks = [...new Set(rows.map(r => monthKey(r.dt)).filter(Boolean))].sort();
+      const mk = mks[mks.length - 1]; R.months = R.months.filter(m => m.mk !== mk); R.months.push({ name: f.name, mk, rows }); R.err2 = ""; }
+    catch (e) { R.err2 = f.name + ": " + e.message; }
+  }
+  R.months.sort((a, b) => a.mk - b.mk); rFiles(); await rLoadState(); rRun();
+});
+function rFiles() {
+  $("rFiles1").innerHTML = R.prev ? `<span class="chip ok"><b>${esc(R.prev.deductor.name || "")} · TAN ${esc(R.prev.deductor.tan || "")}</b><span class="muted">${esc(R.prev.deductor.quarter || "")} ${esc(R.prev.deductor.year || "")} · ${R.prev.ded.length} deductees · ${esc(R.prevName)}</span></span>` : (R.err1 ? `<span class="chip bad"><b>Not read</b><span class="muted">${esc(R.err1)}</span></span>` : "");
+  $("rFiles2").innerHTML = R.months.map(m => `<span class="chip ok"><b>${monthName(m.mk)}</b><span class="muted">${m.rows.filter(r => r.code !== "1002").length} lines · Rs ${inr(sum(m.rows.filter(r => r.code !== "1002"), r => r.amt))} · ${esc(m.name)}</span></span>`).join("") + (R.err2 ? `<span class="chip bad"><b>Not read</b><span class="muted">${esc(R.err2)}</span></span>` : "");
+  if (R.prev && R.prev.deductor.tan) $("tbYear").textContent = `TAN ${R.prev.deductor.tan}`;
+}
+const allRows = () => R.months.flatMap(m => m.rows.map(r => ({ ...r })));
+async function rLoadState() {
+  if (!R.months.length) return;
+  const mk = R.months[0].mk, id = `${taxYearOf(mk)}-Q${quarterOf(mk)}`;
+  if (id === R.docId) return; R.docId = id;
+  R.state = { challans: {}, older: [], nil: [] };
+  if (!db) return;
+  try { const s = await db.doc("returns/" + id).get(); if (s.exists) { const d = s.data(); R.state = { challans: { ...(d.challans || {}) }, older: [...(d.older || [])].map(x => ({ ...x })), nil: [...(d.nil || [])].map(x => ({ ...x })) }; } }
+  catch (e) { $("rSaveMsg").textContent = "Could not load saved challans: " + (e && e.message || e); }
+}
+let saveTimer = null, saving = Promise.resolve();
+function rSaveState() {
+  if (!db || !R.docId) { $("rSaveMsg").textContent = db ? "" : "Challan details last for this session only."; return; }
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { const body = JSON.parse(JSON.stringify(R.state)); saving = saving.then(async () => { try { await db.doc("returns/" + R.docId).set(body); $("rSaveMsg").textContent = "Challan details saved for " + R.docId; } catch (e) { $("rSaveMsg").textContent = "Could not save: " + (e && e.message || e); } }); }, 700);
+}
+function rRun() {
+  const rows = allRows(); if (!rows.length) { rTables([]); return; }
+  const slots = returnSlots(rows.filter(r => r.code !== "1002" && r.amt > 0));
+  rTables(slots);
+  const ch = slots.map(s => ({ key: s.key, ...(R.state.challans[s.key] || {}) }));
+  const older = R.state.older.filter(o => o.no && o.slot && o.code && +o.amount > 0).map(o => { const [mk, entity, nature] = o.slot.split("|"); return { no: o.no, date: o.date, bsr: o.bsr, total: +o.total || +o.amount, extra: { mk: +mk, entity, nature, code: o.code, amount: +o.amount } }; });
+  R.ret = buildReturn(rows, R.prev, [...ch, ...older], master, R.state.nil);
+  rReview();
+}
+function rTables(slots) {
+  const sig = slots.map(s => s.key + ":" + s.total).join(",") + "|" + R.state.older.length + "|" + R.state.nil.length + "|" + R.docId;
+  if (sig === R.sig) return; R.sig = sig; R.slots = slots;
+  $("rChMsg").textContent = slots.length ? `${slots.length} challans, one for each month, entity and nature` : "Load the monthly workings to see the challans needed";
+  $("rCh").innerHTML = slots.length ? `<thead><tr><th>Month</th><th>Entity</th><th>Nature</th><th>Codes</th><th class="num">TDS</th><th>Challan No</th><th>Date</th><th>BSR code</th><th>Challan amount</th></tr></thead><tbody>${slots.map(s => { const c = R.state.challans[s.key] || {};
+    return `<tr data-k="${esc(s.key)}"><td style="white-space:nowrap">${monthName(s.mk)}</td><td>${esc(s.entity)}</td><td>${esc(s.nature)}</td><td class="sm">${CODE_ORDER.filter(k => s.secs[k]).map(k => `${k}: ${inr(s.secs[k])}`).join("<br>")}</td><td class="num"><b>${inr(s.total)}</b></td>
+      <td><input class="in" data-f="no" value="${esc(c.no || "")}" inputmode="numeric" aria-label="Challan number" style="width:100px"></td><td><input class="in" type="date" data-f="date" value="${esc(isoOf(c.date))}" aria-label="Challan date"></td><td><input class="in" data-f="bsr" value="${esc(c.bsr || "0180002")}" inputmode="numeric" aria-label="BSR code" style="width:96px"></td><td><input class="in" data-f="total" value="${esc(c.total || "")}" inputmode="decimal" placeholder="${s.total}" aria-label="Challan amount" style="width:120px"></td></tr>`; }).join("")}</tbody>` : "";
+  const opts = slots.map(s => `<option value="${esc(s.key)}">${monthName(s.mk)}, ${esc(s.entity)}, ${esc(s.nature)}</option>`).join("");
+  $("rOld").innerHTML = R.state.older.length ? `<thead><tr><th>Challan No</th><th>Date</th><th>BSR</th><th>Challan amount</th><th>Used for</th><th>Code</th><th>Amount used</th><th></th></tr></thead><tbody>${R.state.older.map((o, i) => `<tr data-o="${i}"><td><input class="in" data-f="no" value="${esc(o.no || "")}" style="width:100px" aria-label="Older challan number"></td><td><input class="in" type="date" data-f="date" value="${esc(isoOf(o.date))}" aria-label="Older challan date"></td><td><input class="in" data-f="bsr" value="${esc(o.bsr || "0180002")}" style="width:96px" aria-label="BSR"></td><td><input class="in" data-f="total" value="${esc(o.total || "")}" style="width:110px" aria-label="Challan amount"></td><td><select class="in" data-f="slot" aria-label="Month, entity and nature"><option value="">Choose</option>${opts.replace(`value="${esc(o.slot || "")}"`, `value="${esc(o.slot || "")}" selected`)}</select></td><td><select class="in" data-f="code" aria-label="Code"><option value="">Code</option>${CODE_ORDER.filter(k => k !== "1002").map(k => `<option ${o.code === k ? "selected" : ""}>${k}</option>`).join("")}</select></td><td><input class="in" data-f="amount" value="${esc(o.amount || "")}" style="width:100px" aria-label="Amount used"></td><td><button class="btn btn-sm" data-del="${i}" type="button">Remove</button></td></tr>`).join("")}</tbody>` : "";
+  $("rNil").innerHTML = R.state.nil.length ? `<thead><tr><th>Name</th><th>PAN</th><th>Code</th><th>Amount paid</th><th>Date</th><th>Entity</th><th>Remark</th><th>Certificate No</th><th>TDS</th><th></th></tr></thead><tbody>${R.state.nil.map((x, i) => `<tr data-n="${i}"><td><input class="in" data-f="name" value="${esc(x.name || "")}" aria-label="Name" style="min-width:190px"></td><td><input class="in" data-f="pan" value="${esc(x.pan || "")}" maxlength="10" style="width:120px" aria-label="PAN"></td><td><select class="in" data-f="code" aria-label="Code" style="min-width:86px">${CODE_ORDER.filter(k => k !== "1002").map(k => `<option ${x.code === k ? "selected" : ""}>${k}</option>`).join("")}</select></td><td><input class="in" data-f="amount" value="${esc(x.amount || "")}" style="width:110px" aria-label="Amount paid"></td><td><input class="in" type="date" data-f="date" value="${esc(isoOf(x.date))}" aria-label="Date"></td><td><select class="in" data-f="entity" aria-label="Entity" style="min-width:96px"><option ${x.entity === "Non FC" ? "selected" : ""}>Non FC</option><option ${x.entity === "FCRA" ? "selected" : ""}>FCRA</option></select></td><td><select class="in" data-f="remark" aria-label="Remark" style="min-width:200px">${Object.entries(REMARKS).map(([k, v]) => `<option value="${k}" ${x.remark === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></td><td><input class="in" data-f="cert" value="${esc(x.cert || "")}" style="width:120px" aria-label="Certificate number"></td><td><input class="in" data-f="tax" value="${esc(x.tax || 0)}" style="width:80px" aria-label="TDS"></td><td><button class="btn btn-sm" data-del="${i}" type="button">Remove</button></td></tr>`).join("")}</tbody>` : "";
+}
+function rReview() {
+  const r = R.ret, t = r.totals, stop = r.issues.filter(x => x.level === "stop"), warn = r.issues.filter(x => x.level === "warn");
+  $("rQ").textContent = r.quarter ? `Quarter ${r.quarter}, Tax Year ${r.taxYear}` : "";
+  $("rStats").innerHTML = [["Deductee records", String(t.records), r.newDed.length + " new deductees", ""], ["Amount paid", inr2(t.paid), "", "st-i"], ["Tax deducted", inr(t.tds), "", "st-t"], ["Challans", String(t.challans), "Rs " + inr(t.challanTotal) + " deposited", "st-g"], ["Must fix", String(stop.length), stop.length ? "before download" : "ready", stop.length ? "st-d" : "st-g"]]
+    .map(([l, v, s, c]) => `<div class="stat ${c}"><span>${esc(l)}</span><strong>${esc(v)}</strong>${s ? `<small>${esc(s)}</small>` : ""}</div>`).join("");
+  $("rIssues").innerHTML = (r.issues.length ? `<table class="stack"><thead><tr><th>Status</th><th>Point</th></tr></thead><tbody>${[...stop, ...warn].map(x => `<tr><td><span class="pill ${x.level === "stop" ? "p-stop" : "p-warn"}">${x.level === "stop" ? "Must fix" : "Check"}</span></td><td>${esc(x.text)}</td></tr>`).join("")}</tbody></table>` : `<p class="note note-g">All deductions are linked to challans and every PAN is valid.</p>`)
+    + (!R.prev ? `<p class="note note-a" style="margin-top:12px">Load last quarter's Saral file in step 1. It supplies the deductor details, the deductee numbers and the file layout.</p>` : "");
+  $("rDl").disabled = !R.prev || stop.length > 0 || !t.records; $("rDlRev").disabled = !t.records;
+}
+function onTableInput(tableId, list, key) {
+  $(tableId).addEventListener("change", e => {
+    const f = e.target.dataset.f; if (!f) return; const tr = e.target.closest("tr");
+    let v = e.target.value.trim(); if (f === "pan") v = v.toUpperCase();
+    if (key === "k") { const k = tr.dataset.k; R.state.challans[k] = { ...(R.state.challans[k] || {}), [f]: v }; }
+    else { const i = +tr.dataset[key]; R.state[list][i][f] = v; }
+    rSaveState(); rRun();
+  });
+  $(tableId).addEventListener("click", e => { const i = e.target.dataset.del; if (i == null) return; R.state[list].splice(+i, 1); rSaveState(); rRun(); });
+}
+onTableInput("rCh", null, "k"); onTableInput("rOld", "older", "o"); onTableInput("rNil", "nil", "n");
+$("rOldAdd").addEventListener("click", () => { R.state.older.push({ bsr: "0180002" }); rSaveState(); rRun(); });
+$("rNilAdd").addEventListener("click", () => { const mk = R.months.length ? R.months[R.months.length - 1].mk : 0; R.state.nil.push({ code: "1027", entity: "Non FC", remark: "A", tax: 0, date: mk ? `${Math.floor(mk / 100)}-${String(mk % 100).padStart(2, "0")}-01` : "" }); rSaveState(); rRun(); });
+$("rDl").addEventListener("click", async () => { if (!R.ret || !R.tpl) return; $("rDlMsg").textContent = "Preparing file"; save(`26Q_CIIE_INITIATIVES_FOR_Q${R.ret.quarter}.xlsx`, await writeReturn(R.tpl.slice(0), R.ret), "rDlMsg"); });
+$("rDlRev").addEventListener("click", async () => { if (!R.ret) return; save(`Form140_Q${R.ret.quarter}_Review.xlsx`, await returnReviewWorkbook(R.ret), "rDlMsg"); });
+
+/* ---------- masters ---------- */
+function drawMaster() {
+  const q = $("sq").value.trim().toLowerCase();
+  const list = master.suppliers.map((s, i) => [s, i]).filter(([s]) => !q || s[0].toLowerCase().includes(q) || (s[1] || "").toLowerCase().includes(q)).sort((a, b) => a[0][0].localeCompare(b[0][0]));
+  $("sCount").textContent = master.suppliers.length + " suppliers";
+  $("sTab").innerHTML = `<thead><tr><th>Supplier</th><th>PAN</th><th></th></tr></thead><tbody>${list.slice(0, 400).map(([s, i]) => `<tr><td>${esc(s[0])}</td><td><input class="in" maxlength="10" value="${esc(s[1])}" data-si="${i}" aria-label="PAN for ${esc(s[0])}" style="width:122px"></td><td><button class="btn btn-sm" data-del="${i}" type="button">Remove</button></td></tr>`).join("")}${list.length > 400 ? `<tr><td colspan="3" class="muted sm">${list.length - 400} more, search to narrow</td></tr>` : ""}</tbody>`;
+  $("pTab").innerHTML = `<thead><tr><th>Project</th><th>Entity</th><th>Own bank</th></tr></thead><tbody>${master.projects.map((p, i) => `<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${p[1] === "Non FC" ? `<input type="checkbox" data-pi="${i}" ${p[2] ? "checked" : ""} aria-label="Own bank for ${esc(p[0])}" style="width:20px;height:20px;accent-color:var(--accent)">` : ""}</td></tr>`).join("")}</tbody>`;
+  syncPill();
+}
+let mSaving = Promise.resolve();
+function saveMaster(note) {
+  drawMaster(); if (M.res) mRun(); if (R.months.length) rRun();
+  if (!db) { $("mastMsg").textContent = "Not connected to the shared master. Changes last for this session; download the master to keep them."; return; }
+  const sup = { list: master.suppliers.map(s => ({ n: s[0], p: s[1] || "" })) }, pro = { list: master.projects.map(p => ({ n: p[0], e: p[1], own: !!p[2] })) };
+  mSaving = mSaving.then(async () => { try { await db.doc("master/suppliers").set(sup); await db.doc("master/projects").set(pro); $("mastMsg").textContent = (note || "Saved") + ". Saved for everyone using this app."; } catch (e) { $("mastMsg").textContent = "Could not save the master: " + (e && e.message || e); } });
+}
+$("sq").addEventListener("input", drawMaster);
+$("sTab").addEventListener("change", e => { const i = e.target.dataset.si; if (i == null) return; const v = e.target.value.trim().toUpperCase(); if (v && !PAN_RE.test(v)) { e.target.classList.add("err"); return; } master.suppliers[+i][1] = v; saveMaster("PAN updated"); });
+$("sTab").addEventListener("click", e => { const i = e.target.dataset.del; if (i == null) return; master.suppliers.splice(+i, 1); saveMaster("Supplier removed"); });
+$("sAdd").addEventListener("click", () => { const n = $("sn").value.trim(), p = $("sp").value.trim().toUpperCase(); if (!n) return; if (p && !PAN_RE.test(p)) { $("sp").classList.add("err"); return; } master.suppliers = master.suppliers.filter(s => keyOf(s[0]) !== keyOf(n)); master.suppliers.push([baseName(n), p]); $("sn").value = $("sp").value = ""; $("sp").classList.remove("err"); saveMaster("Supplier added"); });
+$("pTab").addEventListener("change", e => { const i = e.target.dataset.pi; if (i == null) return; master.projects[+i][2] = e.target.checked; saveMaster("Project updated"); });
+$("pAdd").addEventListener("click", () => { const n = $("pn").value.trim(); if (!n) return; master.projects.push([n, $("pe").value, false]); $("pn").value = ""; saveMaster("Project added"); });
+$("mExp").addEventListener("click", async () => save("TDS_Master.xlsx", await masterWorkbook(master), "mastMsg"));
+$("mImp").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { const b = await readBook(await f.arrayBuffer()); const m = masterFromSheets({ Suppliers: await b.aoa("Suppliers"), Projects: await b.aoa("Projects") }); if (!m.suppliers.length) throw new Error("no Suppliers sheet found"); master = m; saveMaster(`Imported ${m.suppliers.length} suppliers`); }
+  catch (err) { $("mastMsg").textContent = "Could not import: " + err.message; }
+});
+dropZone("lDrop", "lPick", async files => {
+  const have = new Set(master.suppliers.map(s => keyOf(s[0]))); let added = 0, seen = 0;
+  for (const f of files) { try { for (const [n, p] of await learnFromBook(await readBook(await f.arrayBuffer()))) { seen++; const k = keyOf(n); if (have.has(k)) { const s = master.suppliers.find(x => keyOf(x[0]) === k); if (s && !s[1]) { s[1] = p; added++; } continue; } have.add(k); master.suppliers.push([n, p]); added++; } } catch (e) { $("lMsg").textContent = f.name + ": " + e.message; } }
+  $("lMsg").textContent = `${seen} names with PAN read, ${added} added to the master.`;
+  if (added) saveMaster(`Learnt ${added} PANs`);
+});
+
+/* ---------- start ---------- */
+drawMaster(); mFiles();
+(async () => {
+  const cl = window.claude;
+  if (!cl || !cl.use) { $("mastMsg").textContent = "Not connected to the shared master. Import TDS_Master.xlsx to start."; syncPill(); return; }
+  cl.use("downloads").then(d => { dl = d; });
+  db = await cl.use("db");
+  if (!db) { $("mastMsg").textContent = "Not connected to the shared master. Import TDS_Master.xlsx to work with your PAN list."; syncPill(); return; }
+  const timer = setTimeout(() => { $("mastMsg").textContent = "The shared master is taking long to load. You can still drop files; PANs fill in once it loads."; }, 10000);
+  try {
+    const [s, p] = await Promise.all([db.doc("master/suppliers").get(), db.doc("master/projects").get()]);
+    clearTimeout(timer);
+    const sl = s.exists ? (s.data().list || []) : [], pl = p.exists ? (p.data().list || []) : [];
+    master = { suppliers: sl.map(x => [String(x.n ?? ""), String(x.p ?? "")]), projects: pl.map(x => [String(x.n ?? ""), String(x.e ?? "FCRA"), !!x.own]) };
+    $("mastMsg").textContent = master.suppliers.length ? "Supplier PAN list and projects, shared by everyone using this app." : "The master is empty. Import TDS_Master.xlsx or learn PANs from files.";
+  } catch (e) { clearTimeout(timer); $("mastMsg").textContent = "Could not load the shared master: " + (e && e.message || e); }
+  drawMaster(); if (M.dumps.length) mRun(); if (R.months.length) { R.docId = ""; await rLoadState(); rRun(); }
+})();
+}
+</script>
+</body>
+</html>

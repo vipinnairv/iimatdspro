@@ -1,0 +1,8 @@
+# Confidential supplier PAN master: never committed. Load it in the app
+# through Masters, Import master. The data stays in the browser and the
+# shared db, not in git.
+data/*.xlsx
+
+# Local scratch
+*.tmp
+.DS_Store

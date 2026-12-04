@@ -1,2 +1,47 @@
-# iimatdspro
-Automate TDS Workings and TDS Returns specially made for CIIE Initiatives (IIMA Ventures)
+# TDS Desk
+
+Monthly TDS working and quarterly Form 140 return for CIIE Initiatives.
+Prepared by Vipin Nair. Proprietary, see LICENSE.
+
+## What it does
+
+**Monthly working.** Takes the ERPNext GL dumps for FCRA and Non FCRA and builds the month's TDS working. It reads every TDS ledger line, takes the taxable value and rate from the voucher narration, adds the PAN from the supplier master and sets the section code under the Income-tax Act, 2025 (1002, 1023, 1024, 1008, 1009, 1026, 1027). It then lists the challans to pay, one for each entity and nature, and checks the result against the GL. The download has six sheets: Detailed Working, Challan Summary, Summary, Project Summary, GL Reconciliation and Exceptions.
+
+**Quarterly return.** Takes the quarter's three monthly workings and last quarter's Saral TDS file, plus the challan details, and writes the Saral TDS import file for Form 140. That file has the same Deductor, DedMaster, Deduction and Challan sheets. New deductees are added to the deductee master, and every deduction is linked to its challan. Older challans (for example an unconsumed March challan) and nil or lower deduction entries are handled too.
+
+**Masters.** Supplier PAN list and project list, shared by the team. PANs can be learnt from any working, payment sheet or Saral file.
+
+Form 138 (salary) is not built here, because it needs employee wise payroll data.
+
+## Checked against filed returns
+
+* November 2026 working: 150 lines, Rs 39,68,928, nil difference with the TDS ledgers.
+* Q2 2026-27 rebuilt from the July, August and September workings and the Q1 Saral file. The control totals agree with the filed Form 140: 423 deductee records, amount paid Rs 4,52,49,589.90, tax deducted Rs 13,84,905, total challan amount Rs 77,57,480. The deductee master grows from 931 to 965, as in the filed file.
+
+## Files
+
+| Path | What it is |
+|---|---|
+| app/index.html | The app, one self-contained page. Built from src. |
+| src/core.js | Reading GL dumps and workbooks, monthly working, return builder, Excel writer. No outside libraries. |
+| src/shell.html | Screens and styling (MiyeeBooks theme). |
+| build.py | Joins src into app/index.html. Run after any change. |
+| tools/make_tds_working.py | Command line version of the monthly working (Python, pandas and openpyxl). |
+| tools/Run TDS Working.bat | Windows launcher: drag both GL dumps onto it. |
+| data/TDS_Master.xlsx | Supplier PAN master (951 suppliers) and project list. Confidential. |
+
+## Using the app
+
+The app is hosted privately in Claude and shared only with named people. Files are read inside the browser; GL dumps and workings are never uploaded. Only the supplier master and the quarter's challan details are saved, inside the app, for the team.
+
+First time: open Masters and use Import master with data/TDS_Master.xlsx.
+
+Each month: Monthly working, drop both GL dumps, clear the points to check, pay the listed challans, download the working.
+
+Each quarter: Quarterly return, drop last quarter's final Saral file and the three monthly workings, enter the challan details, clear every Must fix item, download the Saral file, import it in Saral TDS and generate the FVU.
+
+## Keeping it private
+
+* Keep this repository private. Do not turn on GitHub Pages for it, as a published page and its code can be downloaded by anyone who has the link.
+* Share the hosted app only with the people at CIIE Initiatives who prepare TDS.
+* data/TDS_Master.xlsx holds supplier PANs. Do not copy it outside CIIE Initiatives.

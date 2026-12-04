@@ -1,0 +1,80 @@
+# TDS Desk: project notes for Claude Code
+
+Owner: Vipin Nair, Assistant Manager, Finance and Accounts, CIIE Initiatives (IIMA Ventures), Ahmedabad.
+App prepared by Vipin Nair for CIIE Initiatives. Proprietary, see LICENSE. Keep the repo private and never enable GitHub Pages.
+
+## Writing and file conventions (always follow)
+
+* No em dashes or en dashes anywhere: code comments, UI text, README, workbook text.
+* Plain, human wording. Avoid stock AI phrases (leverage, delve, robust, seamless, crucial), "not X but Y" constructions, rule-of-three lists and bold mini-header bullet stacks.
+* Excel outputs: Calibri, bold headings, no colours, formulas instead of hardcoded totals where practical, number format `#,##0;(#,##0);-`, dates `dd-mm-yyyy`.
+* UI follows the MiyeeBooks theme (repo vipinnairv/MiyeeBooks, `src/styles.css` and `src/shared/base.css`): saffron gradient top bar `#a9470a` to `#c85a08`, primary `#c05407`, India green accent `#138808`, warm ground `#f7f4f0`, Calibri, stat cards with a 4px coloured top strip, horizontal tab menu.
+* Footer and licence text: "Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved. For CIIE Initiatives' internal use only; not for copying or redistribution."
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `src/core.js` | All logic, no outside libraries: zip read and write (DecompressionStream / CompressionStream), xlsx reader, monthly working builder, Excel writer, quarterly return builder, Saral file writer, PAN learning. |
+| `src/shell.html` | UI. Contains the marker `/*CORE*/` where core.js is inserted. |
+| `build.py` | Joins the two into `app/index.html`. Run after every change. |
+| `app/index.html` | The built single page app (published privately as a Claude artifact). |
+| `tools/make_tds_working.py` | Older Python CLI for the monthly working only (pandas, openpyxl). The app supersedes it. |
+| `data/TDS_Master.xlsx` | Supplier PAN master (951 suppliers) and 21 projects. Confidential. |
+
+Hosted app: Claude artifact slug `494a553c-9398-453b-8020-52e587d052a8`, title "TDS Desk, CIIE Initiatives". Capabilities declared: `db` (rules: read and write need `interact`) and `downloads`. Desktop install was removed on purpose. db documents: `master/suppliers` `{list:[{n,p}]}`, `master/projects` `{list:[{n,e,own}]}`, `returns/<taxYear>-Q<n>` `{challans:{slotKey:{no,date,bsr,total}}, older:[...], nil:[...]}`. The shared master in db still holds only 68 suppliers; the user should use Masters, Import master with `data/TDS_Master.xlsx` once.
+
+## Entity and data facts
+
+* Deductor: CIIE INITIATIVES, TAN AHMC02851C, PAN AADCC5039P, deductor type Company. Responsible person Sanea Vakaliya (Director, Fin and Legal). BSR code used for challans: 0180002.
+* Two books in ERPNext: FCRA (accounts end "- FC") and Non FCRA (accounts end "- NFC"). Detect the entity from the account suffix.
+* GL dump: ERPNext "Query Report" export, header row has Posting Date, Account, Debit (INR), Credit (INR), Voucher No, Vendor Invoice (VIH), Supplier Invoice No, Party Type, Party, Cost Center, Remarks. First data row is "Opening".
+* TDS ledgers: "TDS Payment to Contractor (Other then Advertisement)" = 194C, "TDS Professional & Technical Services" = 194J, "TDS on Rent" / "TDS on Rent of Building" = 194I, "TDS on Salary" = 192. "TDS Receivable" is excluded.
+* Debits on TDS ledgers with narration "TDS payment made for the month of ..." are payment of the previous month and are kept out of the working. Any other debit is a reversal (for example JV-NFC-2026-27-769, Rs 1,700) and is flagged.
+* Narration carries the taxable value and rate, for example "on 4960X1 percent", "on 17711864/- at 10 percent", "on 6,35,593X10 percent". Match the pair whose rounded product equals the TDS credit. Rounding is half up (Excel ROUND).
+* Project = longest project name in the master that the cost centre starts with (after removing the FC/NFC suffix and non-alphanumerics). Non FC projects paid from their own bank: IDEX 22, IIMAvericks, Innocity - Infra, SAP 2024-25; their TDS is transferred to General by JV.
+
+## Section codes (Income-tax Act, 2025, from 1 April 2026)
+
+| Code | Section | Old | Use |
+|---|---|---|---|
+| 1002 | 392 | 192 | Salary to non government employees. Do not use 392(7) / 1004, that is PF accumulated balance (old 192A). The user's old workings wrongly labelled salary "392 (7)". |
+| 1023 | 393(1) 6(i) D(a) | 194C | Contractor, individual or HUF (PAN 4th letter P or H), 1% |
+| 1024 | 393(1) 6(i) D(b) | 194C | Contractor, others, 2% |
+| 1008 | 393(1) 2(ii) D(a) | 194I(a) | Rent of plant and machinery, 2% |
+| 1009 | 393(1) 2(ii) D(b) | 194I(b) | Rent of land, building, furniture, 10% |
+| 1026 | 393(1) 6(iii) D(a) | 194J(a) | Fees for technical services, 2% |
+| 1027 | 393(1) 6(iii) D(b) | 194J(b) | Professional fees, 10% |
+
+Labels written in files look like `1024-393(1)-6(i) D(b) [194C]`. Nature for challans: PAN 4th letter C = Corporate, anything else = Other than Corporate.
+
+## Monthly working (verified)
+
+Output sheets: TDS Detailed Working, Challan Summary (code wise plus "Challans to pay", one per entity and nature), Summary, Project Summary (with internal transfer table), GL Reconciliation, Exceptions. Checks: missing PAN, taxable value not in narration, rate vs PAN type, same supplier invoice number in two vouchers, same supplier and amount (invoice 10,000 and above), vouchers with more than one TDS line, reversals.
+
+November 2026 test: 150 lines, Rs 39,68,928 (FCRA 35,05,944, Non FC 4,62,984), GL difference nil, 17 points to check. Challan slots: Non FC Corporate 1,73,119; Non FC Other 1,01,115; FCRA Corporate 20,80,541; FCRA Other 4,65,038; salary 1,88,750 + 9,60,365.
+
+## Quarterly return, Form 140 (verified)
+
+* CIIE files with Saral TDS (Relyon). The import workbook has sheets Deductor, DedMaster, Deduction, Challan, Temp (hidden), plus an external link, data validations and named lists. The app fills last quarter's final file in place by editing the sheet XML, removes calcChain, and keeps everything else.
+* Deduction sheet, data from row 3: A serial, B deductee identifier (DedMaster col D), C name, E section label, G amount paid (taxable value), H paid or credited date as text dd-mm-yyyy, J rate as decimal, K tax, P tax deducted date (same as H), Q tax paid date (challan date, real date), R challan serial as text, V remark (for example "A-Lower Deduction/No Deduction u/s 395(1)"), W certificate number.
+* Challan sheet, data from row 4: A serial, B "IT Act 2025", C "200-Payable by Taxpayer", D challan number, E date, F BSR "0180002", G "Cash/ePayment", H total challan amount as per counterfoil (includes salary portion), section and amount pairs in K/L, P/Q, T/U, X/Y, AJ/AK, AN/AO and so on, AF formula summing the amount columns.
+* DedMaster from row 3: A serial, C name, D identifier, L "All", P PAN, Q "Companies" or "Other Than Companies", R "No", S branch (= serial). New deductees are appended with the next serial, matched by PAN.
+* The Q1 template's first Deduction row has stale formats from an older layout, so the writer uses a General style and takes the date style from the Challan sheet column E.
+* Challan rule found from Q2: one challan per month per entity per nature (Corporate / Other than Corporate) for non-salary TDS. Salary is paid in the same challan and reported in Form 138.
+* Older challans (unconsumed March 2026 challans 21291 for Rs 30,642 under 1027 and 21467 for Rs 57,238 under 1026 were used in August) are entered with the slot, code and amount used. The app first looks for deductions that add up exactly, otherwise it splits the largest deduction: older part taxable = amount used / rate, remainder stays on the month's challan. The filed Q2 split Khaitan and Co (30,642 + 4,421) and Daily Sachet (57,238 + 2,084); the app splits Khaitan the same way and Bhagwandas Retail instead of Daily Sachet. Both tie.
+* Nil or lower deduction entries are entered by hand (no GL line exists). Q2 had CIIE Regional Innovation Foundation, Rs 3,75,000, 30-09-2026, remark A, certificate 1AA0426BCQ, linked to the September Non FC Other than Corporate challan.
+* Q2 rebuild from the July to September workings plus the Q1 Saral file matched the filed Form 140 exactly: 423 records, amount paid 4,52,49,589.90, tax 13,84,905, 14 challans, challan total 77,57,480, DedMaster 931 to 965.
+* Filed control totals for reference: Q1 229 records, paid 3,03,85,549.00, tax 11,31,390, challan total 40,84,720, 12 challans, token 334899600550690, receipt QWIFQZHB, filed 29 July 2026. Q2 filed 27 October 2026.
+* Q3 (October to December 2026) is due 31 January 2027. Inputs: final Q2 Saral file, October, November and December workings, challan details.
+
+## Open items
+
+1. Six suppliers have two different PANs across files; confirm with the user: Ethos (AABFE1472F / AABEF1472F), S.R.Batliboi Associates LLP (ACHFS9118A / ACHFS9180N), Rajiv Nehru (AAUPN6513D / AAVPN6513D), Vinish Kathuria (AUZPK1197R / AUZPK1107R), Aagam Xerox (GHMPS2987H / HUDPS4167J), Dev Accelerator Private Limited (AAHDC9502C / AAHCD9502C). The master currently keeps the first one seen.
+2. Form 138 (salary return) is not built. It needs an employee wise payroll register (PAN, salary paid, TDS per employee); the GL has salary TDS only by project JV.
+3. November working review points raised with the user: Venture East rent booked twice with the same supplier invoice number (VIA/26-27/SL/008 and the same with a trailing dot); Grey Cube Rs 3,54,000 booked in both FCRA and Non FCRA with the same invoice number; JV-NFC-2026-27-769 reversal of Rs 1,700 against Interglobe JV-715 with no party; IIT Mandi roadshow advance taken under 194I; Sunlight Event AV hire under 194I(b) at 10%. The user chose to leave the section judgement points.
+4. Ideas not yet built: optional FVU text file generation, 26AS / Form 168 reconciliation against the return, Form 138.
+
+## Testing approach used
+
+Core logic was tested in Node by evaluating `src/core.js` with `new Function(...)` and feeding the real files: November GL dumps, July to October workings, Q1 and Q2 Saral files. Generated workbooks were recalculated in LibreOffice and compared cell by cell. The UI was checked in headless Chromium (Playwright) at 1300px and 390px widths with no script errors. Keep this approach when changing anything: rebuild Q2 and compare against the control totals above before shipping.
