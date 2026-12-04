@@ -1,7 +1,7 @@
 # TDS Desk: project notes for Claude Code
 
 Owner: Vipin Nair, Assistant Manager, Finance and Accounts, CIIE Initiatives (IIMA Ventures), Ahmedabad.
-App prepared by Vipin Nair for CIIE Initiatives. Proprietary, see LICENSE. Keep the repo private and never enable GitHub Pages.
+App prepared by Vipin Nair for CIIE Initiatives. Proprietary, see LICENSE. The repository stays private. GitHub Pages is intentionally turned on, served from the `docs` folder on `main`, to host a standalone copy of the app at a public URL (see the GitHub Pages note below). The owner decided this on 4 December 2026, knowing it makes the app code public; no CIIE data is exposed, because the master is gitignored and the app reads files only in the browser.
 
 ## Writing and file conventions (always follow)
 
@@ -19,8 +19,11 @@ App prepared by Vipin Nair for CIIE Initiatives. Proprietary, see LICENSE. Keep 
 | `src/shell.html` | UI. Contains the marker `/*CORE*/` where core.js is inserted. |
 | `build.py` | Joins the two into `app/index.html`. Run after every change. |
 | `app/index.html` | The built single page app (published privately as a Claude artifact). |
+| `docs/index.html` | The same built page, served by GitHub Pages. `build.py` writes it; `docs/.nojekyll` sits beside it. |
 | `tools/make_tds_working.py` | Older Python CLI for the monthly working only (pandas, openpyxl). The app supersedes it. |
 | `data/TDS_Master.xlsx` | Supplier PAN master (951 suppliers) and 21 projects. Confidential. |
+
+GitHub Pages: served from `docs` on `main` at `https://vipinnairv.github.io/iimatdspro/`. This copy runs standalone, with no `window.claude`, so there is no shared db and no Claude downloads capability. The app falls back to the browser: the master, PAN conflicts and each quarter's challan details are kept in `localStorage` on that device only (keys `tdsdesk:master`, `tdsdesk:panConflicts`, `tdsdesk:returns:<taxYear>-Q<n>`), nothing is uploaded, and files are saved with an ordinary browser download. The shared, team-wide master lives only in the Claude artifact below. The same `app/index.html` and `docs/index.html` serve both; `build.py` writes both.
 
 Hosted app: Claude artifact slug `494a553c-9398-453b-8020-52e587d052a8`, title "TDS Desk, CIIE Initiatives". Capabilities declared: `db` (rules: read and write need `interact`) and `downloads`. Desktop install was removed on purpose. db documents: `master/suppliers` `{list:[{n,p}]}`, `master/projects` `{list:[{n,e,own}]}`, `returns/<taxYear>-Q<n>` `{challans:{slotKey:{no,date,bsr,total}}, older:[...], nil:[...]}`. The shared master in db still holds only 68 suppliers; the user should use Masters, Import master with `data/TDS_Master.xlsx` once.
 

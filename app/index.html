@@ -939,13 +939,25 @@ function dropZone(zone, input, fn) {
   z.addEventListener("drop", e => fn([...e.dataTransfer.files].filter(f => /\.xlsx$/i.test(f.name))));
   $(input).addEventListener("change", e => { fn([...e.target.files]); e.target.value = ""; });
 }
+/* per browser storage, used when the app runs outside Claude (for example on GitHub Pages) */
+const LS = (() => { try { const k = "__tds_t"; localStorage.setItem(k, "1"); localStorage.removeItem(k); return localStorage; } catch (e) { return null; } })();
+const lsGet = k => { if (!LS) return null; try { const v = LS.getItem("tdsdesk:" + k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } };
+const lsSet = (k, v) => { if (!LS) return false; try { LS.setItem("tdsdesk:" + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 async function save(filename, bytes, msgEl) {
   const el = $(msgEl);
-  if (!dl) { el.textContent = "Saving files works when the app is opened inside Claude, in a browser or the desktop app."; return; }
-  try { await dl.save({ filename, data: new Blob([bytes]) }); el.textContent = "Saved " + filename; }
-  catch (e) { el.textContent = e && e.code === "declined" ? "Download cancelled." : "Could not save the file: " + (e && e.message || e); }
+  if (dl) {
+    try { await dl.save({ filename, data: new Blob([bytes]) }); el.textContent = "Saved " + filename; }
+    catch (e) { el.textContent = e && e.code === "declined" ? "Download cancelled." : "Could not save the file: " + (e && e.message || e); }
+    return;
+  }
+  try {
+    const url = URL.createObjectURL(new Blob([bytes])), a = document.createElement("a");
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    el.textContent = "Downloaded " + filename;
+  } catch (e) { el.textContent = "Could not download the file: " + (e && e.message || e); }
 }
-function syncPill() { const p = $("tbSync"); p.className = "tb-pill " + (db ? "ok" : "local"); p.textContent = db ? `Master: ${master.suppliers.length} PANs, shared` : `Master: ${master.suppliers.length} PANs, this session`; }
+function syncPill() { const p = $("tbSync"); const where = db ? "shared" : LS ? "this browser" : "this session"; p.className = "tb-pill " + (db ? "ok" : "local"); p.textContent = `Master: ${master.suppliers.length} PANs, ${where}`; }
 
 /* ---------- monthly ---------- */
 dropZone("mDrop", "mPick", async files => {
@@ -1024,13 +1036,14 @@ async function rLoadState() {
   const mk = R.months[0].mk, id = `${taxYearOf(mk)}-Q${quarterOf(mk)}`;
   if (id === R.docId) return; R.docId = id;
   R.state = { challans: {}, older: [], nil: [], recon: "" };
-  if (!db) return;
+  if (!db) { const d = lsGet("returns:" + id); if (d) R.state = { challans: d.challans || {}, older: (d.older || []).map(x => ({ ...x })), nil: (d.nil || []).map(x => ({ ...x })), recon: String(d.recon || "") }; return; }
   try { const s = await db.doc("returns/" + id).get(); if (s.exists) { const d = s.data(); R.state = { challans: { ...(d.challans || {}) }, older: [...(d.older || [])].map(x => ({ ...x })), nil: [...(d.nil || [])].map(x => ({ ...x })), recon: String(d.recon || "") }; } }
   catch (e) { $("rSaveMsg").textContent = "Could not load saved challans: " + (e && e.message || e); }
 }
 let saveTimer = null, saving = Promise.resolve();
 function rSaveState() {
-  if (!db || !R.docId) { $("rSaveMsg").textContent = db ? "" : "Challan details last for this session only."; return; }
+  if (!R.docId) { $("rSaveMsg").textContent = ""; return; }
+  if (!db) { $("rSaveMsg").textContent = lsSet("returns:" + R.docId, R.state) ? "Challan details saved in this browser." : "Challan details last for this session only."; return; }
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { const body = JSON.parse(JSON.stringify(R.state)); saving = saving.then(async () => { try { await db.doc("returns/" + R.docId).set(body); $("rSaveMsg").textContent = "Challan details saved for " + R.docId; } catch (e) { $("rSaveMsg").textContent = "Could not save: " + (e && e.message || e); } }); }, 700);
 }
@@ -1114,7 +1127,7 @@ function drawMaster() {
 let mSaving = Promise.resolve();
 function saveMaster(note) {
   drawMaster(); if (M.res) mRun(); if (R.months.length) rRun();
-  if (!db) { $("mastMsg").textContent = "Not connected to the shared master. Changes last for this session; download the master to keep them."; return; }
+  if (!db) { const ok = lsSet("master", { suppliers: master.suppliers, projects: master.projects }); $("mastMsg").textContent = ok ? (note || "Saved") + ". Saved in this browser." : "Changes last for this session; download the master to keep them."; return; }
   const sup = { list: master.suppliers.map(s => ({ n: s[0], p: s[1] || "" })) }, pro = { list: master.projects.map(p => ({ n: p[0], e: p[1], own: !!p[2] })) };
   mSaving = mSaving.then(async () => { try { await db.doc("master/suppliers").set(sup); await db.doc("master/projects").set(pro); $("mastMsg").textContent = (note || "Saved") + ". Saved for everyone using this app."; } catch (e) { $("mastMsg").textContent = "Could not save the master: " + (e && e.message || e); } });
 }
@@ -1139,13 +1152,14 @@ function drawConflicts() {
 }
 let pcSaving = Promise.resolve();
 function savePanConflicts() {
-  if (!db) return;
   const body = { list: panConflicts.map(c => ({ n: c.n, key: c.key, cands: c.cands, srcs: c.srcs })) };
+  if (!db) { lsSet("panConflicts", body); return; }
   pcSaving = pcSaving.then(async () => { try { await db.doc("master/panConflicts").set(body); } catch (e) {} });
 }
+function parseConflicts(l) { return (l || []).map(c => ({ n: String(c.n || ""), key: String(c.key || keyOf(c.n || "")), cands: (c.cands || []).map(String).filter(p => PAN_RE.test(p)), srcs: c.srcs || {} })).filter(c => c.cands.length > 1); }
 async function loadPanConflicts() {
-  if (!db) return;
-  try { const s = await db.doc("master/panConflicts").get(); if (s.exists) { const l = s.data().list || []; panConflicts = l.map(c => ({ n: String(c.n || ""), key: String(c.key || keyOf(c.n || "")), cands: (c.cands || []).map(String).filter(p => PAN_RE.test(p)), srcs: c.srcs || {} })).filter(c => c.cands.length > 1); } } catch (e) {}
+  if (!db) { panConflicts = parseConflicts((lsGet("panConflicts") || {}).list); return; }
+  try { const s = await db.doc("master/panConflicts").get(); if (s.exists) panConflicts = parseConflicts(s.data().list); } catch (e) {}
 }
 $("pcRows").addEventListener("click", e => {
   const use = e.target.closest("[data-pc]"), dis = e.target.closest("[data-pcd]");
@@ -1185,12 +1199,21 @@ dropZone("lDrop", "lPick", async files => {
 
 /* ---------- start ---------- */
 drawMaster(); drawConflicts(); mFiles();
+async function startLocal() {
+  const m = lsGet("master");
+  if (m && m.suppliers) master = { suppliers: m.suppliers.map(s => [String(s[0] ?? ""), String(s[1] ?? "")]), projects: (m.projects || []).map(p => [String(p[0] ?? ""), String(p[1] ?? "FCRA"), !!p[2]]) };
+  await loadPanConflicts();
+  $("mastMsg").textContent = master.suppliers.length ? "Supplier PAN list and projects, saved in this browser on this device." : "Import TDS_Master.xlsx to start. It is saved in this browser, on this device only, never uploaded.";
+  drawMaster(); drawConflicts(); syncPill();
+  if (M.dumps.length) mRun();
+  if (R.months.length) { R.docId = ""; await rLoadState(); rRun(); }
+}
 (async () => {
   const cl = window.claude;
-  if (!cl || !cl.use) { $("mastMsg").textContent = "Not connected to the shared master. Import TDS_Master.xlsx to start."; syncPill(); return; }
+  if (!cl || !cl.use) { await startLocal(); return; }
   cl.use("downloads").then(d => { dl = d; });
   db = await cl.use("db");
-  if (!db) { $("mastMsg").textContent = "Not connected to the shared master. Import TDS_Master.xlsx to work with your PAN list."; syncPill(); return; }
+  if (!db) { await startLocal(); return; }
   const timer = setTimeout(() => { $("mastMsg").textContent = "The shared master is taking long to load. You can still drop files; PANs fill in once it loads."; }, 10000);
   try {
     const [s, p] = await Promise.all([db.doc("master/suppliers").get(), db.doc("master/projects").get()]);
