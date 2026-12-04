@@ -6,7 +6,7 @@
 <title>TDS Desk, CIIE Initiatives</title>
 <meta name="author" content="Vipin Nair">
 <meta name="copyright" content="(c) 2026 Vipin Nair. All rights reserved.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23a9470a'/><stop offset='1' stop-color='%23c85a08'/></linearGradient></defs><rect width='32' height='32' rx='7' fill='url(%23g)'/><text x='16' y='23' font-family='Calibri,Arial,sans-serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23ffffff'>%E2%82%B9</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='1' y='1' width='30' height='30' rx='6' fill='%23ffffff' stroke='%23e2d8cc'/><text x='16' y='16' font-family='Calibri,Arial,sans-serif' font-size='12' font-weight='700' text-anchor='middle' fill='%23c05407'>TDS</text><rect x='8' y='20' width='16' height='2.6' rx='1.3' fill='%23138808'/></svg>">
 <style>
 /* VOICE: MiyeeBooks accounting desk, calm and exact, for a finance team
    IDEA: a TDS register book with a challan counterfoil for each payment
@@ -174,6 +174,11 @@ input.in[type=date]{min-width:136px}
     </div></div>
   </div>
   <div class="card"><div class="card-head"><h2 class="card-title"><span class="step">3</span>Challans paid</h2><span class="muted sm" id="rChMsg">Load the monthly workings to see the challans needed</span></div>
+    <div class="card-body" style="padding-bottom:0">
+      <label class="drop" id="rChDrop" for="rChPick" style="min-height:84px"><span><b>Drop the challan receipt PDFs here to fill these in</b><span class="muted sm">The Income Tax challan receipts you download after paying. Each one fills its month, entity and nature below. Read in your browser, nothing is uploaded.</span></span></label>
+      <input type="file" id="rChPick" accept=".pdf" multiple class="hide">
+      <div id="rChPdfOut" class="sm" style="margin-top:8px"></div>
+    </div>
     <div class="scroll"><table id="rCh" class="stack"></table></div>
     <div class="card-body" style="border-top:1px solid var(--line)">
       <h3 style="font-size:15px;margin-bottom:6px">Older challans used against this quarter</h3>
@@ -922,6 +927,103 @@ function reconcileChallans(used, deposited) {
   return { lines, extra: dep.filter(d => d.usedBy == null), matched: lines.filter(l => l.ok).length };
 }
 
+/* ================= challan receipt PDF ================= */
+/* Reads an Income Tax Department Challan Receipt (ITNS 281N) PDF in the browser with no
+   outside library and pulls out the challan number, date, BSR code, total amount, deductor
+   TAN, nature (from the Major Head) and the section wise amounts. The receipt uses Type0
+   fonts, so each glyph code is turned back into text through the font's ToUnicode map. */
+async function inflateZlib(bytes) {
+  try { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()); }
+  catch (e) { try { return await inflate(bytes.subarray(2)); } catch (e2) { return null; } }
+}
+function latin1(u) { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return s; }
+function bytesOf(s) { const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i) & 255; return a; }
+function pdfStreamBytes(body) { const m = /stream\r?\n/.exec(body); if (!m) return null; let d = body.slice(m.index + m[0].length); d = d.replace(/\r?\nendstream[\s\S]*$/, ""); return bytesOf(d); }
+function hexToStr(h) { let s = ""; for (let i = 0; i < h.length; i += 4) s += String.fromCharCode(parseInt(h.substr(i, 4), 16)); return s; }
+function parseToUnicode(cmap) {
+  const map = {}; let m;
+  const bc = /beginbfchar([\s\S]*?)endbfchar/g;
+  while ((m = bc.exec(cmap))) { const r = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g; let x; while ((x = r.exec(m[1]))) map[parseInt(x[1], 16)] = hexToStr(x[2]); }
+  const br = /beginbfrange([\s\S]*?)endbfrange/g;
+  while ((m = br.exec(cmap))) {
+    const body = m[1];
+    const ar = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[([\s\S]*?)\]/g; let x;
+    while ((x = ar.exec(body))) { const lo = parseInt(x[1], 16), ds = x[3].match(/<([0-9A-Fa-f]+)>/g) || []; ds.forEach((d, i) => map[lo + i] = hexToStr(d.replace(/[<>]/g, ""))); }
+    const plain = body.replace(/<[0-9A-Fa-f]+>\s*<[0-9A-Fa-f]+>\s*\[[\s\S]*?\]/g, "");
+    const rr = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+    while ((x = rr.exec(plain))) { const lo = parseInt(x[1], 16), hi = parseInt(x[2], 16), base = parseInt(x[3], 16); for (let i = 0; i <= hi - lo; i++) map[lo + i] = String.fromCharCode(base + i); }
+  }
+  return map;
+}
+async function pdfText(bytes) {
+  const s = latin1(bytes), objs = {}; let m;
+  const or = /(\d+)\s+0\s+obj([\s\S]*?)endobj/g;
+  while ((m = or.exec(s))) objs[+m[1]] = m[2];
+  const fontObj = {};
+  for (const k in objs) { const fm = /\/Font\s*<<([\s\S]*?)>>/.exec(objs[k]); if (fm) { const r = /\/(F\d+)\s+(\d+)\s+0\s+R/g; let x; while ((x = r.exec(fm[1]))) fontObj[x[1]] = +x[2]; } }
+  const fmap = {};
+  for (const name in fontObj) { const b = objs[fontObj[name]] || "", tu = /\/ToUnicode\s+(\d+)\s+0\s+R/.exec(b); if (tu && objs[+tu[1]] != null) { const sb = pdfStreamBytes(objs[+tu[1]]); if (sb) { const inf = await inflateZlib(sb); if (inf) fmap[name] = parseToUnicode(latin1(inf)); } } }
+  let out = "";
+  for (const k in objs) {
+    const body = objs[k]; if (/\/ToUnicode/.test(body)) continue;
+    const sb = pdfStreamBytes(body); if (!sb) continue;
+    const inf = await inflateZlib(sb); if (!inf) continue;
+    const d = latin1(inf); if (d.indexOf("TJ") < 0 && d.indexOf("Tj") < 0) continue;
+    let cur = null, t;
+    // a TJ array never contains "]", so [^\]]* keeps the match from running past it into
+    // a later array and swallowing the font changes (for example the "[] 0 d" dash operator)
+    const tr = /\/(F\d+)[\d.\s]+Tf|\[([^\]]*)\]\s*TJ|<([0-9A-Fa-f]+)>\s*Tj/g;
+    while ((t = tr.exec(d))) {
+      if (t[1]) { cur = t[1]; continue; }
+      const map = fmap[cur] || {};
+      if (t[2] != null) {
+        for (const p of t[2].split(/(<[0-9A-Fa-f]+>)/)) {
+          if (p.charAt(0) === "<") { const h = p.slice(1, -1); for (let i = 0; i < h.length; i += 4) out += map[parseInt(h.substr(i, 4), 16)] || ""; }
+          else { for (const a of (p.match(/-?\d+\.?\d*/g) || [])) if (Math.abs(+a) >= 100) out += " "; }
+        }
+      } else if (t[3] != null) { for (let i = 0; i < t[3].length; i += 4) out += map[parseInt(t[3].substr(i, 4), 16)] || ""; }
+    }
+    out += "\n";
+  }
+  return out;
+}
+const CH_MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+function challanDateIso(s) {
+  let m = /(\d{1,2})[-/\s]+([A-Za-z]{3,})[-/\s]+(\d{4})/.exec(s);
+  if (m) { const mo = CH_MONTHS[m[2].slice(0, 3).toLowerCase()]; if (mo) return `${m[3]}-${String(mo).padStart(2, "0")}-${m[1].padStart(2, "0")}`; }
+  m = /(\d{1,2})[-/](\d{1,2})[-/](\d{4})/.exec(s);
+  if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  return "";
+}
+function parseChallanText(text) {
+  const t = String(text || "").replace(/₹/g, " ").replace(/\s+/g, " ");
+  const pick = re => { const m = re.exec(t); return m ? m[1].trim() : ""; };
+  const no = pick(/Challan\s*No\.?\s*:?\s*(\d+)/i);
+  const bsr = pick(/BSR\s*code\s*:?\s*(\d+)/i);
+  const dateRaw = pick(/Date\s*of\s*Deposit\s*:?\s*([0-9]{1,2}[-/\s][A-Za-z0-9]+[-/\s][0-9]{2,4})/i);
+  const totalRaw = pick(/Amount\s*\(in\s*Rs\.?\)\s*:?\s*(?:Rs\.?|INR)?\s*([\d,]+)/i);
+  const tan = pick(/TAN\s*:?\s*([A-Z]{4}\d{5}[A-Z])/i).toUpperCase();
+  const headCode = pick(/Major\s*Head[^\n]*?\((\d{4})\)/i);
+  const nature = headCode === "0020" ? "Corporate" : headCode === "0021" ? "Other than Corporate" : "";
+  const sections = {}; let x;
+  // the code can run straight on from the section number (for example "3923921002"), so no
+  // word boundary before it; the first amount after a code is its tax, which is the row total
+  const sr = /(1002|1008|1009|1023|1024|1026|1027)[^\d]{0,6}?([\d,]+)/g;
+  while ((x = sr.exec(t))) { const c = x[1]; if (!(c in sections)) sections[c] = +x[2].replace(/,/g, ""); }
+  const total = +totalRaw.replace(/,/g, "") || 0, salary = sections["1002"] || 0;
+  return { tan, no, bsr, dateIso: challanDateIso(dateRaw), total, nonSalaryTotal: total - salary, nature, sections, ok: !!(no && total) };
+}
+async function readChallanPdf(bytes) { return parseChallanText(await pdfText(bytes)); }
+/* pick the one slot a parsed challan belongs to: same nature, and the slot's TDS equal to
+   the challan's non-salary amount. Returns the slot or null if none or more than one. */
+function matchChallanSlot(parsed, slots) {
+  const cand = slots.filter(s => !parsed.nature || s.nature === parsed.nature);
+  const near = tol => cand.filter(s => Math.abs(s.total - parsed.nonSalaryTotal) <= tol);
+  let hit = near(1);
+  if (hit.length !== 1) { const t2 = near(5); if (t2.length === 1) hit = t2; }
+  return hit.length === 1 ? hit[0] : null;
+}
+
 
 /* ======================= UI ======================= */
 const $ = id => document.getElementById(id);
@@ -937,11 +1039,11 @@ let R = { prev: null, prevName: "", tpl: null, months: [], ret: null, state: { c
 $("menu").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; go(b.dataset.p); });
 function go(p) { for (const b of $("menu").children) { if (b.dataset.p === p) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); } for (const s of ["month", "ret", "mast", "guide"]) $("p-" + s).classList.toggle("hide", s !== p); if (location.hash !== "#" + p) history.replaceState(null, "", "#" + p); }
 if (["month", "ret", "mast", "guide"].includes(location.hash.slice(1))) go(location.hash.slice(1));
-function dropZone(zone, input, fn) {
-  const z = $(zone);
+function dropZone(zone, input, fn, rx) {
+  const z = $(zone), pat = rx || /\.xlsx$/i;
   ["dragenter", "dragover"].forEach(t => z.addEventListener(t, e => { e.preventDefault(); z.classList.add("over"); }));
   ["dragleave", "drop"].forEach(t => z.addEventListener(t, e => { e.preventDefault(); z.classList.remove("over"); }));
-  z.addEventListener("drop", e => fn([...e.dataTransfer.files].filter(f => /\.xlsx$/i.test(f.name))));
+  z.addEventListener("drop", e => fn([...e.dataTransfer.files].filter(f => pat.test(f.name))));
   $(input).addEventListener("change", e => { fn([...e.target.files]); e.target.value = ""; });
 }
 /* per browser storage, used when the app runs outside Claude (for example on GitHub Pages) */
@@ -1030,6 +1132,27 @@ dropZone("rDrop2", "rPick2", async files => {
   }
   R.months.sort((a, b) => a.mk - b.mk); rFiles(); await rLoadState(); rRun();
 });
+dropZone("rChDrop", "rChPick", files => readChallanPdfs(files), /\.pdf$/i);
+async function readChallanPdfs(files) {
+  const out = $("rChPdfOut"), slots = R.slots || [];
+  if (!files.length) return;
+  if (!slots.length) { out.innerHTML = `<p class="note note-a">Load the monthly workings first, then drop the challan PDFs.</p>`; return; }
+  out.innerHTML = `<p class="muted">Reading ${files.length} challan PDF${files.length > 1 ? "s" : ""} ...</p>`;
+  const lines = [];
+  for (const f of files) {
+    let p;
+    try { p = await readChallanPdf(new Uint8Array(await f.arrayBuffer())); }
+    catch (e) { lines.push([esc(f.name), "p-stop", "Could not read", "This file is not a readable PDF."]); continue; }
+    if (!p.ok) { lines.push([esc(f.name), "p-stop", "Not a challan", "No challan number or amount found in this PDF."]); continue; }
+    const slot = matchChallanSlot(p, slots);
+    const tanWarn = p.tan && p.tan !== "AHMC02851C" ? ` The receipt TAN is ${esc(p.tan)}, not AHMC02851C.` : "";
+    if (!slot) { lines.push([esc(p.no || f.name), "p-warn", "No match", `Rs ${inr(p.total)}${p.nature ? ", " + esc(p.nature) : ""} did not match a challan in the list.${tanWarn}`]); continue; }
+    R.state.challans[slot.key] = { no: p.no, date: p.dateIso, bsr: p.bsr || "0180002", total: String(p.total) };
+    lines.push([esc(p.no), "p-ok", "Filled", `${monthName(slot.mk)}, ${esc(slot.entity)}, ${esc(slot.nature)}, Rs ${inr(p.total)}.${tanWarn}`]);
+  }
+  R.sig = null; rSaveState(); rRun();
+  out.innerHTML = `<table class="stack"><thead><tr><th>Challan</th><th>Status</th><th>Detail</th></tr></thead><tbody>${lines.map(l => `<tr><td>${l[0]}</td><td><span class="pill ${l[1]}">${l[2]}</span></td><td class="sm">${l[3]}</td></tr>`).join("")}</tbody></table>`;
+}
 function rFiles() {
   $("rFiles1").innerHTML = R.prev ? `<span class="chip ok"><b>${esc(R.prev.deductor.name || "")} · TAN ${esc(R.prev.deductor.tan || "")}</b><span class="muted">${esc(R.prev.deductor.quarter || "")} ${esc(R.prev.deductor.year || "")} · ${R.prev.ded.length} deductees · ${esc(R.prevName)}</span></span>` : (R.err1 ? `<span class="chip bad"><b>Not read</b><span class="muted">${esc(R.err1)}</span></span>` : "");
   $("rFiles2").innerHTML = R.months.map(m => `<span class="chip ok"><b>${monthName(m.mk)}</b><span class="muted">${m.rows.filter(r => r.code !== "1002").length} lines · Rs ${inr(sum(m.rows.filter(r => r.code !== "1002"), r => r.amt))} · ${esc(m.name)}</span></span>`).join("") + (R.err2 ? `<span class="chip bad"><b>Not read</b><span class="muted">${esc(R.err2)}</span></span>` : "");

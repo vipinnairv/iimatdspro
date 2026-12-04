@@ -15,7 +15,7 @@ App prepared by Vipin Nair for CIIE Initiatives. Proprietary, see LICENSE. The r
 
 | Path | Purpose |
 |---|---|
-| `src/core.js` | All logic, no outside libraries: zip read and write (DecompressionStream / CompressionStream), xlsx reader, monthly working builder, Excel writer, quarterly return builder, Saral file writer, PAN learning. |
+| `src/core.js` | All logic, no outside libraries: zip read and write (DecompressionStream / CompressionStream), xlsx reader, monthly working builder, Excel writer, quarterly return builder, Saral file writer, PAN learning, challan receipt PDF reading. |
 | `src/shell.html` | UI. Contains the marker `/*CORE*/` where core.js is inserted. |
 | `build.py` | Joins the two into `app/index.html`. Run after every change. |
 | `app/index.html` | The built single page app (published privately as a Claude artifact). |
@@ -82,9 +82,13 @@ A separate local Python tool, run on the user's own machine, that reads the same
 * AI summary: off unless `--ai`. It is the only part that sends anything off the machine, and only the findings text with PANs blanked first, never the GL, working or master. Needs `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` and the `anthropic` package.
 * Testing: `python tests/selftest.py` passes all 19 named checks (7 High, 12 Medium, 3 Low, 4 Info on the synthetic set). Keep adding a planted case to the self-test for every new check.
 
-## Challan reader and deductee tagging (`engine/read_challans.py`, verified)
+## Challan PDF reading (in the app and in the engine, verified)
 
-A second tool in the engine that reads Income Tax Department challan receipt PDFs (ITNS 281N "Challan Receipt", the new Act 2025 format) and tags each deductee with its challan number. The owner asked for drag and drop of challan PDFs instead of typing the challan details; the browser app cannot read these PDFs without a library (the receipts use Type0 fonts with ToUnicode maps, and a hand-rolled in-browser decode garbled the bold labels), so the reading is done in Python, as the owner asked ("Use Python PDF reader").
+The owner asked to drop the challan receipt PDFs (Income Tax Department "Challan Receipt", ITNS 281N, the new Act 2025 format) onto the app instead of typing the challan details. This is now built in two places: step 3 of the quarterly return has a drop zone that reads the PDFs in the browser, and `engine/read_challans.py` does the same in Python and also tags each deductee with its challan number.
+
+In the app (`src/core.js`, no outside libraries): `pdfText` inflates the FlateDecode streams with DecompressionStream, reads each font's ToUnicode map and turns the Type0 glyph codes back into text; `parseChallanText` pulls out TAN, Challan No, BSR code, Date of Deposit, Amount, Major Head (0020 Corporate, 0021 Other than Corporate) and the section wise amounts; `matchChallanSlot` ties a challan to the one return slot whose non-salary TDS equals the challan amount less salary, among slots of the same nature. The receipts draw the bold labels in one font and the values in another, and a stray "[" from the "[] 0 d" dash operator first made the TJ reader run past a font change; matching the TJ array with `[^\]]*` (an array never contains "]") fixed it. The drop zone fills each month, entity and nature's Challan No, Date, BSR and amount, warns on a TAN that is not AHMC02851C, and flags a PDF that matches no slot. Verified end to end in headless Chromium: the four November challans dropped onto the loaded November working filled all four slots (13070, 12842, 12474, 12315).
+
+The Python tool `engine/read_challans.py` is for bulk or audit use and adds the deductee tagging:
 
 * `tdsintel/challan.py`: `read_pdf_text` (pdfplumber first, pypdf fallback), `parse_challan_text` (pure; pulls TAN, CIN, Challan No, BSR code, Date of Deposit, Amount, Major Head and the section wise amounts), `slots_from_working`, `match_challans` (ties a challan to its month, entity and nature by matching its non-salary amount to the working's slot total, among slots of the same nature from the Major Head: 0020 Corporate, 0021 Other than Corporate), `tag_deductees` (stamps each deductee row with its challan number; salary 1002 is tagged to the entity's Other than Corporate challan).
 * `read_challans.py`: CLI, takes the challan PDFs plus the month's working, writes `challan_details.xlsx` (Challans, Deductee tagging, Points to check) and `challan_details.md`. `read_challans.bat` is the Windows drag and drop launcher. Exits non-zero if a challan did not match or a deductee could not be tagged.
