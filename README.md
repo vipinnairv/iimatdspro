@@ -15,6 +15,8 @@ Form 138 (salary) is not built here, because it needs employee wise payroll data
 
 **Scrutiny engine.** A separate Python tool under engine/, run on your own machine, that reads the same working, master, return and GL files and writes a findings report in Excel and text. It re-derives the numbers independently and flags anything that does not agree: TDS that does not equal taxable times rate, a GL that does not tie to the working, missing or wrong PANs, section codes, duplicate invoices, a deduction with no challan, a challan smaller than the TDS on it, and drift across the quarter. It changes no file and does not run on the website. See engine/README.md.
 
+**Challan reader.** Also under engine/, read_challans.py reads the Income Tax Department challan receipt PDFs and the month's working, pulls the challan number, date, BSR code and amount out of each PDF, works out which month, entity and nature it belongs to, and tags every deductee with the challan number it is paid under. It writes the challan details and the tagging to Excel and text. See engine/README.md.
+
 ## Checked against filed returns
 
 * November 2026 working: 150 lines, Rs 39,68,928, nil difference with the TDS ledgers.
@@ -30,7 +32,7 @@ Form 138 (salary) is not built here, because it needs employee wise payroll data
 | build.py | Joins src into app/index.html. Run after any change. |
 | tools/make_tds_working.py | Command line version of the monthly working (Python, pandas and openpyxl). |
 | tools/Run TDS Working.bat | Windows launcher: drag both GL dumps onto it. |
-| engine/ | Local Python scrutiny engine: a second pair of eyes that reads the files and writes a findings report. See engine/README.md. |
+| engine/ | Local Python tools: the scrutiny engine (a second pair of eyes on the numbers) and the challan reader (reads challan PDFs and tags deductees). See engine/README.md. |
 | data/TDS_Master.xlsx | Supplier PAN master (951 suppliers) and project list. Confidential. |
 
 ## Using the app
