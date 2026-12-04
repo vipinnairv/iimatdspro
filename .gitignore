@@ -6,3 +6,9 @@ data/*.xlsx
 # Local scratch
 *.tmp
 .DS_Store
+
+# Python bytecode and the scrutiny engine's generated reports
+__pycache__/
+*.pyc
+engine/scrutiny_report.xlsx
+engine/scrutiny_report.md
