@@ -657,3 +657,100 @@ function reconcileChallans(used, deposited) {
   });
   return { lines, extra: dep.filter(d => d.usedBy == null), matched: lines.filter(l => l.ok).length };
 }
+
+/* ================= challan receipt PDF ================= */
+/* Reads an Income Tax Department Challan Receipt (ITNS 281N) PDF in the browser with no
+   outside library and pulls out the challan number, date, BSR code, total amount, deductor
+   TAN, nature (from the Major Head) and the section wise amounts. The receipt uses Type0
+   fonts, so each glyph code is turned back into text through the font's ToUnicode map. */
+async function inflateZlib(bytes) {
+  try { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()); }
+  catch (e) { try { return await inflate(bytes.subarray(2)); } catch (e2) { return null; } }
+}
+function latin1(u) { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return s; }
+function bytesOf(s) { const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i) & 255; return a; }
+function pdfStreamBytes(body) { const m = /stream\r?\n/.exec(body); if (!m) return null; let d = body.slice(m.index + m[0].length); d = d.replace(/\r?\nendstream[\s\S]*$/, ""); return bytesOf(d); }
+function hexToStr(h) { let s = ""; for (let i = 0; i < h.length; i += 4) s += String.fromCharCode(parseInt(h.substr(i, 4), 16)); return s; }
+function parseToUnicode(cmap) {
+  const map = {}; let m;
+  const bc = /beginbfchar([\s\S]*?)endbfchar/g;
+  while ((m = bc.exec(cmap))) { const r = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g; let x; while ((x = r.exec(m[1]))) map[parseInt(x[1], 16)] = hexToStr(x[2]); }
+  const br = /beginbfrange([\s\S]*?)endbfrange/g;
+  while ((m = br.exec(cmap))) {
+    const body = m[1];
+    const ar = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[([\s\S]*?)\]/g; let x;
+    while ((x = ar.exec(body))) { const lo = parseInt(x[1], 16), ds = x[3].match(/<([0-9A-Fa-f]+)>/g) || []; ds.forEach((d, i) => map[lo + i] = hexToStr(d.replace(/[<>]/g, ""))); }
+    const plain = body.replace(/<[0-9A-Fa-f]+>\s*<[0-9A-Fa-f]+>\s*\[[\s\S]*?\]/g, "");
+    const rr = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+    while ((x = rr.exec(plain))) { const lo = parseInt(x[1], 16), hi = parseInt(x[2], 16), base = parseInt(x[3], 16); for (let i = 0; i <= hi - lo; i++) map[lo + i] = String.fromCharCode(base + i); }
+  }
+  return map;
+}
+async function pdfText(bytes) {
+  const s = latin1(bytes), objs = {}; let m;
+  const or = /(\d+)\s+0\s+obj([\s\S]*?)endobj/g;
+  while ((m = or.exec(s))) objs[+m[1]] = m[2];
+  const fontObj = {};
+  for (const k in objs) { const fm = /\/Font\s*<<([\s\S]*?)>>/.exec(objs[k]); if (fm) { const r = /\/(F\d+)\s+(\d+)\s+0\s+R/g; let x; while ((x = r.exec(fm[1]))) fontObj[x[1]] = +x[2]; } }
+  const fmap = {};
+  for (const name in fontObj) { const b = objs[fontObj[name]] || "", tu = /\/ToUnicode\s+(\d+)\s+0\s+R/.exec(b); if (tu && objs[+tu[1]] != null) { const sb = pdfStreamBytes(objs[+tu[1]]); if (sb) { const inf = await inflateZlib(sb); if (inf) fmap[name] = parseToUnicode(latin1(inf)); } } }
+  let out = "";
+  for (const k in objs) {
+    const body = objs[k]; if (/\/ToUnicode/.test(body)) continue;
+    const sb = pdfStreamBytes(body); if (!sb) continue;
+    const inf = await inflateZlib(sb); if (!inf) continue;
+    const d = latin1(inf); if (d.indexOf("TJ") < 0 && d.indexOf("Tj") < 0) continue;
+    let cur = null, t;
+    // a TJ array never contains "]", so [^\]]* keeps the match from running past it into
+    // a later array and swallowing the font changes (for example the "[] 0 d" dash operator)
+    const tr = /\/(F\d+)[\d.\s]+Tf|\[([^\]]*)\]\s*TJ|<([0-9A-Fa-f]+)>\s*Tj/g;
+    while ((t = tr.exec(d))) {
+      if (t[1]) { cur = t[1]; continue; }
+      const map = fmap[cur] || {};
+      if (t[2] != null) {
+        for (const p of t[2].split(/(<[0-9A-Fa-f]+>)/)) {
+          if (p.charAt(0) === "<") { const h = p.slice(1, -1); for (let i = 0; i < h.length; i += 4) out += map[parseInt(h.substr(i, 4), 16)] || ""; }
+          else { for (const a of (p.match(/-?\d+\.?\d*/g) || [])) if (Math.abs(+a) >= 100) out += " "; }
+        }
+      } else if (t[3] != null) { for (let i = 0; i < t[3].length; i += 4) out += map[parseInt(t[3].substr(i, 4), 16)] || ""; }
+    }
+    out += "\n";
+  }
+  return out;
+}
+const CH_MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+function challanDateIso(s) {
+  let m = /(\d{1,2})[-/\s]+([A-Za-z]{3,})[-/\s]+(\d{4})/.exec(s);
+  if (m) { const mo = CH_MONTHS[m[2].slice(0, 3).toLowerCase()]; if (mo) return `${m[3]}-${String(mo).padStart(2, "0")}-${m[1].padStart(2, "0")}`; }
+  m = /(\d{1,2})[-/](\d{1,2})[-/](\d{4})/.exec(s);
+  if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  return "";
+}
+function parseChallanText(text) {
+  const t = String(text || "").replace(/₹/g, " ").replace(/\s+/g, " ");
+  const pick = re => { const m = re.exec(t); return m ? m[1].trim() : ""; };
+  const no = pick(/Challan\s*No\.?\s*:?\s*(\d+)/i);
+  const bsr = pick(/BSR\s*code\s*:?\s*(\d+)/i);
+  const dateRaw = pick(/Date\s*of\s*Deposit\s*:?\s*([0-9]{1,2}[-/\s][A-Za-z0-9]+[-/\s][0-9]{2,4})/i);
+  const totalRaw = pick(/Amount\s*\(in\s*Rs\.?\)\s*:?\s*(?:Rs\.?|INR)?\s*([\d,]+)/i);
+  const tan = pick(/TAN\s*:?\s*([A-Z]{4}\d{5}[A-Z])/i).toUpperCase();
+  const headCode = pick(/Major\s*Head[^\n]*?\((\d{4})\)/i);
+  const nature = headCode === "0020" ? "Corporate" : headCode === "0021" ? "Other than Corporate" : "";
+  const sections = {}; let x;
+  // the code can run straight on from the section number (for example "3923921002"), so no
+  // word boundary before it; the first amount after a code is its tax, which is the row total
+  const sr = /(1002|1008|1009|1023|1024|1026|1027)[^\d]{0,6}?([\d,]+)/g;
+  while ((x = sr.exec(t))) { const c = x[1]; if (!(c in sections)) sections[c] = +x[2].replace(/,/g, ""); }
+  const total = +totalRaw.replace(/,/g, "") || 0, salary = sections["1002"] || 0;
+  return { tan, no, bsr, dateIso: challanDateIso(dateRaw), total, nonSalaryTotal: total - salary, nature, sections, ok: !!(no && total) };
+}
+async function readChallanPdf(bytes) { return parseChallanText(await pdfText(bytes)); }
+/* pick the one slot a parsed challan belongs to: same nature, and the slot's TDS equal to
+   the challan's non-salary amount. Returns the slot or null if none or more than one. */
+function matchChallanSlot(parsed, slots) {
+  const cand = slots.filter(s => !parsed.nature || s.nature === parsed.nature);
+  const near = tol => cand.filter(s => Math.abs(s.total - parsed.nonSalaryTotal) <= tol);
+  let hit = near(1);
+  if (hit.length !== 1) { const t2 = near(5); if (t2.length === 1) hit = t2; }
+  return hit.length === 1 ? hit[0] : null;
+}

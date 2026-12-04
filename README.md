@@ -7,7 +7,7 @@ Prepared by Vipin Nair. Proprietary, see LICENSE.
 
 **Monthly working.** Takes the ERPNext GL dumps for FCRA and Non FCRA and builds the month's TDS working. It reads every TDS ledger line, takes the taxable value and rate from the voucher narration, adds the PAN from the supplier master and sets the section code under the Income-tax Act, 2025 (1002, 1023, 1024, 1008, 1009, 1026, 1027). It then lists the challans to pay, one for each entity and nature, and checks the result against the GL. The download has six sheets: Detailed Working, Challan Summary, Summary, Project Summary, GL Reconciliation and Exceptions.
 
-**Quarterly return.** Takes the quarter's three monthly workings and last quarter's Saral TDS file, plus the challan details, and writes the Saral TDS import file for Form 140. That file has the same Deductor, DedMaster, Deduction and Challan sheets. New deductees are added to the deductee master, and every deduction is linked to its challan. Older challans (for example an unconsumed March challan) and nil or lower deduction entries are handled too.
+**Quarterly return.** Takes the quarter's three monthly workings and last quarter's Saral TDS file, plus the challan details, and writes the Saral TDS import file for Form 140. That file has the same Deductor, DedMaster, Deduction and Challan sheets. New deductees are added to the deductee master, and every deduction is linked to its challan. You can drop the Income Tax challan receipt PDFs onto the return and the app reads each one and fills in its challan number, date, BSR code and amount against the right month, entity and nature. Older challans (for example an unconsumed March challan) and nil or lower deduction entries are handled too.
 
 **Masters.** Supplier PAN list and project list, shared by the team. PANs can be learnt from any working, payment sheet or Saral file.
 
@@ -43,7 +43,7 @@ First time: open Masters and use Import master with data/TDS_Master.xlsx.
 
 Each month: Monthly working, drop both GL dumps, clear the points to check, pay the listed challans, download the working.
 
-Each quarter: Quarterly return, drop last quarter's final Saral file and the three monthly workings, enter the challan details, clear every Must fix item, optionally reconcile against the deposited challan list, download the Saral file, import it in Saral TDS and generate the FVU.
+Each quarter: Quarterly return, drop last quarter's final Saral file and the three monthly workings, drop the challan receipt PDFs to fill in each challan (or type them), clear every Must fix item, optionally reconcile against the deposited challan list, download the Saral file, import it in Saral TDS and generate the FVU.
 
 ## Keeping it private
 
