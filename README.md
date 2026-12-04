@@ -42,6 +42,6 @@ Each quarter: Quarterly return, drop last quarter's final Saral file and the thr
 
 ## Keeping it private
 
-* The repository stays private. GitHub Pages is turned on on purpose, served from the docs folder on main, so the app opens at a public link. That public page and its code can be read by anyone who has the link; the owner accepts this. No supplier data is on it: the master is gitignored, so it is not in the repo, and the app reads files only in the browser.
+* The repository stays private. GitHub Pages is turned on on purpose, served from the root of main, so the app opens at a public link. That public page and its code can be read by anyone who has the link; the owner accepts this. No supplier data is on it: the master is gitignored, so it is not in the repo, and the app reads files only in the browser.
 * Share the Claude artifact only with the people at CIIE Initiatives who prepare TDS.
 * data/TDS_Master.xlsx holds supplier PANs. It is kept out of git and must not be copied outside CIIE Initiatives. On the GitHub Pages copy, import it on your own device; it stays in that browser.
