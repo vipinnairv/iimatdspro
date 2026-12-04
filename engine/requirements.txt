@@ -1,0 +1,4 @@
+# TDS Desk scrutiny engine
+openpyxl>=3.1
+# Optional, only for the --ai summary:
+# anthropic>=0.40
