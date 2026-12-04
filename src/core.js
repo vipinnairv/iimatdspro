@@ -619,3 +619,41 @@ function returnReviewWorkbook(ret) {
   const t = [["Control totals", ""].map(B), ["Deductee records", ret.totals.records], ["Amount paid", N(ret.totals.paid)], ["Tax deducted", N(ret.totals.tds)], ["Challans", ret.totals.challans], ["Total challan amount", N(ret.totals.challanTotal)], [], [B("Points to check")], ...ret.issues.map(x => [x.level === "stop" ? "Must fix" : "Check", x.text])];
   return xlsxFile([{ name: "Deductees", rows: d, freeze: true, filter: `A1:O${ret.rows.length + 1}`, widths: [6, 8, 10, 40, 12, 7, 32, 14, 12, 7, 11, 8, 22, 9, 40] }, { name: "Challans", rows: c, widths: [7, 12, 12, 10, 26, 8, 20, 14, 12, 60] }, { name: "Control Totals", rows: t, widths: [22, 90] }]);
 }
+
+/* ================= challan reconciliation (optional check at filing) ================= */
+const digits = s => String(s ?? "").replace(/\D/g, "");
+/* parse a pasted or typed list of deposited challans: one per line,
+   fields in order challan number, date, BSR code, amount; split by tab, comma or 2+ spaces */
+function parseDeposited(text) {
+  const out = [];
+  for (const raw of String(text ?? "").split(/\r?\n/)) {
+    const line = raw.trim(); if (!line) continue;
+    let f = line.includes("\t") ? line.split("\t") : line.includes(",") ? line.split(",") : line.split(/\s{2,}/);
+    f = f.map(x => x.trim());
+    const last = f[f.length - 1] || "";
+    if (/challan|bsr|amount|date|particular/i.test(line) && !/\d/.test(last)) continue; // header line
+    const no = f[0] || "", date = f[1] || "", bsr = f[2] || "", amount = Math.round(+String(f[3] ?? "").replace(/[^\d.-]/g, "") || 0);
+    if (!no && !amount) continue;
+    out.push({ no, date, dt: toSerial(date), bsr, amount });
+  }
+  return out;
+}
+/* compare the return's challans (ret.used) with the deposited list; pure, no side effects */
+function reconcileChallans(used, deposited) {
+  const dep = deposited.map((d, i) => ({ ...d, i, usedBy: null }));
+  const lines = used.map(u => {
+    const no = String(u.c.no || "").trim();
+    let m = no ? dep.find(d => d.usedBy == null && String(d.no).trim() === no) : null;
+    if (!m && digits(no)) m = dep.find(d => d.usedBy == null && digits(d.no) && +digits(d.no) === +digits(no));
+    const ret = { no, dt: u.c.date ? toSerial(u.c.date) : null, bsr: String(u.c.bsr || ""), total: Math.round(+u.total || 0) };
+    const diffs = { amount: false, date: false, bsr: false };
+    if (m) {
+      m.usedBy = u.ser;
+      diffs.amount = Math.round(+m.amount) !== ret.total;
+      diffs.date = !!(ret.dt && m.dt && m.dt !== ret.dt);
+      diffs.bsr = !!(ret.bsr && m.bsr && digits(m.bsr) !== digits(ret.bsr));
+    }
+    return { ser: u.ser, older: !!u.older, slot: u.slot, ret, dep: m || null, diffs, found: !!m, ok: !!m && !diffs.amount && !diffs.date && !diffs.bsr };
+  });
+  return { lines, extra: dep.filter(d => d.usedBy == null), matched: lines.filter(l => l.ok).length };
+}
