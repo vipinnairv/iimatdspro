@@ -38,7 +38,7 @@ First time: open Masters and use Import master with data/TDS_Master.xlsx.
 
 Each month: Monthly working, drop both GL dumps, clear the points to check, pay the listed challans, download the working.
 
-Each quarter: Quarterly return, drop last quarter's final Saral file and the three monthly workings, enter the challan details, clear every Must fix item, download the Saral file, import it in Saral TDS and generate the FVU.
+Each quarter: Quarterly return, drop last quarter's final Saral file and the three monthly workings, enter the challan details, clear every Must fix item, optionally reconcile against the deposited challan list, download the Saral file, import it in Saral TDS and generate the FVU.
 
 ## Keeping it private
 

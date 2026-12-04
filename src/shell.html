@@ -188,6 +188,13 @@ input.in[type=date]{min-width:136px}
   <div class="card" id="rReview"><div class="card-head"><h2 class="card-title"><span class="step">5</span>Review and control totals</h2><span class="muted sm" id="rQ"></span></div>
     <div class="card-body"><div class="stat-grid" id="rStats" style="margin-bottom:12px"></div><div id="rIssues"></div><p class="muted sm" id="rDlMsg"></p></div>
   </div>
+  <div class="card" id="rRecon"><div class="card-head"><h2 class="card-title"><span class="step">6</span>Challan reconciliation</h2><span class="muted sm">Optional. Check the return's challans against the list actually deposited</span></div>
+    <div class="card-body">
+      <p class="muted sm" style="margin-top:0">Paste or type the deposited challans, one per line: challan number, date, BSR code, amount. You can paste straight from Excel or a bank or portal statement. Columns may be separated by tabs, commas or wider spacing. Nothing here changes the return; it only flags a challan that is missing or does not match.</p>
+      <textarea class="in" id="rReconIn" rows="5" spellcheck="false" style="font-family:Consolas,'Courier New',monospace;white-space:pre;resize:vertical" placeholder="21834&#9;07-11-2026&#9;0180002&#9;173119&#10;21835&#9;07-11-2026&#9;0180002&#9;101115"></textarea>
+      <div id="rReconOut" style="margin-top:12px"></div>
+    </div>
+  </div>
 </section>
 
 <!-- ================= MASTERS ================= -->
@@ -234,6 +241,7 @@ input.in[type=date]{min-width:136px}
         <li>Drop last quarter's final Saral file and the three monthly workings.</li>
         <li>Enter each challan's number, date, BSR code and amount. Add any older challan used, and any nil or lower deduction payments.</li>
         <li>Clear every item marked Must fix. Compare the control totals with your books.</li>
+        <li>Optional: paste the deposited challan list into the reconciliation to catch a wrong number, date, BSR or amount before you file.</li>
         <li>Download the Saral file, import it in Saral TDS, generate the FVU file and file Form 140.</li>
         <li>Keep the filed Saral file; it is next quarter's step 1.</li>
       </ol>
@@ -259,7 +267,7 @@ const inr2 = n => Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, 
 const isoOf = v => { const s = toSerial(v); if (!s) return ""; const d = serialDate(s); return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0"); };
 let master = { suppliers: [], projects: [] }, db = null, dl = null, panConflicts = [];
 let M = { dumps: [], res: null, view: "x" };
-let R = { prev: null, prevName: "", tpl: null, months: [], ret: null, state: { challans: {}, older: [], nil: [] }, docId: "" };
+let R = { prev: null, prevName: "", tpl: null, months: [], ret: null, state: { challans: {}, older: [], nil: [], recon: "" }, docId: "" };
 
 /* ---------- navigation ---------- */
 $("menu").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; go(b.dataset.p); });
@@ -356,9 +364,9 @@ async function rLoadState() {
   if (!R.months.length) return;
   const mk = R.months[0].mk, id = `${taxYearOf(mk)}-Q${quarterOf(mk)}`;
   if (id === R.docId) return; R.docId = id;
-  R.state = { challans: {}, older: [], nil: [] };
+  R.state = { challans: {}, older: [], nil: [], recon: "" };
   if (!db) return;
-  try { const s = await db.doc("returns/" + id).get(); if (s.exists) { const d = s.data(); R.state = { challans: { ...(d.challans || {}) }, older: [...(d.older || [])].map(x => ({ ...x })), nil: [...(d.nil || [])].map(x => ({ ...x })) }; } }
+  try { const s = await db.doc("returns/" + id).get(); if (s.exists) { const d = s.data(); R.state = { challans: { ...(d.challans || {}) }, older: [...(d.older || [])].map(x => ({ ...x })), nil: [...(d.nil || [])].map(x => ({ ...x })), recon: String(d.recon || "") }; } }
   catch (e) { $("rSaveMsg").textContent = "Could not load saved challans: " + (e && e.message || e); }
 }
 let saveTimer = null, saving = Promise.resolve();
@@ -368,13 +376,35 @@ function rSaveState() {
   saveTimer = setTimeout(() => { const body = JSON.parse(JSON.stringify(R.state)); saving = saving.then(async () => { try { await db.doc("returns/" + R.docId).set(body); $("rSaveMsg").textContent = "Challan details saved for " + R.docId; } catch (e) { $("rSaveMsg").textContent = "Could not save: " + (e && e.message || e); } }); }, 700);
 }
 function rRun() {
-  const rows = allRows(); if (!rows.length) { rTables([]); return; }
+  const rows = allRows(); if (!rows.length) { rTables([]); rRecon(); return; }
   const slots = returnSlots(rows.filter(r => r.code !== "1002" && r.amt > 0));
   rTables(slots);
   const ch = slots.map(s => ({ key: s.key, ...(R.state.challans[s.key] || {}) }));
   const older = R.state.older.filter(o => o.no && o.slot && o.code && +o.amount > 0).map(o => { const [mk, entity, nature] = o.slot.split("|"); return { no: o.no, date: o.date, bsr: o.bsr, total: +o.total || +o.amount, extra: { mk: +mk, entity, nature, code: o.code, amount: +o.amount } }; });
   R.ret = buildReturn(rows, R.prev, [...ch, ...older], master, R.state.nil);
-  rReview();
+  rReview(); rRecon();
+}
+function rRecon() {
+  const out = $("rReconOut"), ta = $("rReconIn"); if (!out || !ta) return;
+  if (document.activeElement !== ta && ta.value !== (R.state.recon || "")) ta.value = R.state.recon || "";
+  const dep = parseDeposited(R.state.recon || "");
+  if (!R.ret || !R.ret.used.length) { out.innerHTML = (R.state.recon || "").trim() ? `<p class="muted sm">Load the monthly workings and enter the challan details first.</p>` : ""; return; }
+  if (!dep.length) { out.innerHTML = `<p class="muted sm">The return has ${R.ret.used.length} challan${R.ret.used.length > 1 ? "s" : ""} to check. Paste the deposited list above.</p>`; return; }
+  const rec = reconcileChallans(R.ret.used, dep);
+  const badge = l => l.ok ? `<span class="pill p-ok">Matches</span>` : !l.found ? `<span class="pill ${l.older ? "p-warn" : "p-stop"}">${l.older ? "Older" : "Not found"}</span>` : `<span class="pill p-warn">Check</span>`;
+  const note = l => {
+    if (l.ok) return "Number, date, BSR and amount all agree";
+    if (!l.found) return l.older ? "Older challan, not in the deposited list (fine if it was paid in an earlier quarter)" : "No deposited challan has this number";
+    const n = [];
+    if (l.diffs.amount) n.push(`amount deposited ${inr(l.dep.amount)} against challan amount ${inr(l.ret.total)}`);
+    if (l.diffs.date) n.push(`date ${fmtDate(l.dep.dt)} against ${l.ret.dt ? fmtDate(l.ret.dt) : "(none entered)"}`);
+    if (l.diffs.bsr) n.push(`BSR ${esc(l.dep.bsr)} against ${esc(l.ret.bsr)}`);
+    return "Does not match: " + n.join("; ");
+  };
+  const rows = rec.lines.map(l => `<tr><td>${esc(l.ser)}</td><td style="white-space:nowrap">${monthName(l.slot.mk)}</td><td>${esc(l.slot.entity)}</td><td>${esc(l.slot.nature)}</td><td>${esc(l.ret.no || "(blank)")}</td><td class="num">${inr(l.ret.total)}</td><td>${badge(l)}</td><td class="sm">${note(l)}</td></tr>`).join("");
+  const extra = rec.extra.length ? `<p class="note note-a" style="margin-top:12px">${rec.extra.length} deposited challan${rec.extra.length > 1 ? "s are" : " is"} not used in the return: ${esc(rec.extra.map(d => d.no + " (" + inr(d.amount) + ")").join(", "))}. A salary-only challan may be expected here; check the rest.</p>` : "";
+  const allOk = rec.matched === rec.lines.length && !rec.extra.length;
+  out.innerHTML = `<div class="stat-grid" style="margin-bottom:12px"><div class="stat ${allOk ? "st-g" : ""}"><span>Challans matched</span><strong>${rec.matched} of ${rec.lines.length}</strong></div><div class="stat ${rec.extra.length ? "st-d" : "st-g"}"><span>Deposited but unused</span><strong>${rec.extra.length}</strong></div></div><div class="scroll"><table class="stack"><thead><tr><th>Serial</th><th>Month</th><th>Entity</th><th>Nature</th><th>Challan No</th><th class="num">Challan amount</th><th>Status</th><th>Note</th></tr></thead><tbody>${rows}</tbody></table></div>${extra}`;
 }
 function rTables(slots) {
   const sig = slots.map(s => s.key + ":" + s.total).join(",") + "|" + R.state.older.length + "|" + R.state.nil.length + "|" + R.docId;
@@ -409,6 +439,7 @@ function onTableInput(tableId, list, key) {
 onTableInput("rCh", null, "k"); onTableInput("rOld", "older", "o"); onTableInput("rNil", "nil", "n");
 $("rOldAdd").addEventListener("click", () => { R.state.older.push({ bsr: "0180002" }); rSaveState(); rRun(); });
 $("rNilAdd").addEventListener("click", () => { const mk = R.months.length ? R.months[R.months.length - 1].mk : 0; R.state.nil.push({ code: "1027", entity: "Non FC", remark: "A", tax: 0, date: mk ? `${Math.floor(mk / 100)}-${String(mk % 100).padStart(2, "0")}-01` : "" }); rSaveState(); rRun(); });
+$("rReconIn").addEventListener("input", e => { R.state.recon = e.target.value; rSaveState(); rRecon(); });
 $("rDl").addEventListener("click", async () => { if (!R.ret || !R.tpl) return; $("rDlMsg").textContent = "Preparing file"; save(`26Q_CIIE_INITIATIVES_FOR_Q${R.ret.quarter}.xlsx`, await writeReturn(R.tpl.slice(0), R.ret), "rDlMsg"); });
 $("rDlRev").addEventListener("click", async () => { if (!R.ret) return; save(`Form140_Q${R.ret.quarter}_Review.xlsx`, await returnReviewWorkbook(R.ret), "rDlMsg"); });
 
