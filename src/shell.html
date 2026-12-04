@@ -196,6 +196,10 @@ input.in[type=date]{min-width:136px}
     <div><h1 class="page-title">Masters</h1><p class="page-sub" id="mastMsg">Supplier PAN list and projects, shared by everyone using this app.</p></div>
     <div class="actions"><button class="btn" id="mExp" type="button">Download master</button><label class="btn" for="mImp">Import master</label><input type="file" id="mImp" accept=".xlsx" class="hide"></div>
   </div>
+  <div class="card hide" id="pcBox" style="border-left:4px solid var(--warning)">
+    <div class="card-head"><h2 class="card-title">PAN conflicts to review</h2><span class="muted sm" id="pcMsg">Suppliers seen with more than one PAN</span></div>
+    <div class="card-body"><p class="muted sm" style="margin-top:0;margin-bottom:10px">A supplier was read with a PAN that is not the one in the master. Pick the right PAN, or dismiss to keep the current one. Nothing changes until you choose.</p><div id="pcRows"></div></div>
+  </div>
   <div class="card"><div class="card-head"><h2 class="card-title">Learn PANs from files</h2><span class="muted sm">Any TDS working, payment calculation sheet or Saral return file</span></div><div class="card-body">
     <label class="drop" id="lDrop" for="lPick" style="min-height:90px"><span><b>Drop files to learn supplier PANs</b><span class="muted sm">Only names with a valid PAN that are not already in the master are added.</span></span></label>
     <input type="file" id="lPick" accept=".xlsx" multiple class="hide"><p class="muted sm" id="lMsg" style="margin-top:8px"></p>
@@ -253,7 +257,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const inr = n => (n < 0 ? "-" : "") + Math.abs(Math.round(n)).toLocaleString("en-IN");
 const inr2 = n => Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const isoOf = v => { const s = toSerial(v); if (!s) return ""; const d = serialDate(s); return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0"); };
-let master = { suppliers: [], projects: [] }, db = null, dl = null;
+let master = { suppliers: [], projects: [] }, db = null, dl = null, panConflicts = [];
 let M = { dumps: [], res: null, view: "x" };
 let R = { prev: null, prevName: "", tpl: null, months: [], ret: null, state: { challans: {}, older: [], nil: [] }, docId: "" };
 
@@ -424,6 +428,44 @@ function saveMaster(note) {
   const sup = { list: master.suppliers.map(s => ({ n: s[0], p: s[1] || "" })) }, pro = { list: master.projects.map(p => ({ n: p[0], e: p[1], own: !!p[2] })) };
   mSaving = mSaving.then(async () => { try { await db.doc("master/suppliers").set(sup); await db.doc("master/projects").set(pro); $("mastMsg").textContent = (note || "Saved") + ". Saved for everyone using this app."; } catch (e) { $("mastMsg").textContent = "Could not save the master: " + (e && e.message || e); } });
 }
+/* ---------- PAN conflicts ---------- */
+function recordConflict(key, name, existingPan, newPan, src) {
+  let c = panConflicts.find(x => x.key === key);
+  if (!c) { c = { key, n: baseName(name), cands: [], srcs: {} }; panConflicts.push(c); }
+  if (existingPan && PAN_RE.test(existingPan) && !c.cands.includes(existingPan)) c.cands.push(existingPan);
+  if (newPan && PAN_RE.test(newPan) && !c.cands.includes(newPan)) c.cands.push(newPan);
+  if (src && newPan) c.srcs[newPan] = src;
+}
+function drawConflicts() {
+  const box = $("pcBox"); box.classList.toggle("hide", !panConflicts.length);
+  if (!panConflicts.length) { $("pcRows").innerHTML = ""; return; }
+  $("pcMsg").textContent = panConflicts.length + (panConflicts.length > 1 ? " suppliers" : " supplier") + " seen with more than one PAN";
+  $("pcRows").innerHTML = panConflicts.map((c, i) => {
+    const cur = (master.suppliers.find(s => keyOf(s[0]) === c.key) || [])[1] || "";
+    const srcs = [...new Set(Object.values(c.srcs))].filter(Boolean);
+    const btns = c.cands.map(p => `<button class="btn btn-sm ${p === cur ? "btn-accent" : ""}" data-pc="${i}" data-pan="${esc(p)}" type="button">${p === cur ? "Keep " : "Use "}${esc(p)}</button>`).join(" ");
+    return `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><div><b>${esc(c.n)}</b>${srcs.length ? `<br><span class="muted sm">also seen in ${esc(srcs.join(", "))}</span>` : ""}</div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${btns} <button class="btn btn-sm" data-pcd="${i}" type="button">Dismiss</button></div></div>`;
+  }).join("");
+}
+let pcSaving = Promise.resolve();
+function savePanConflicts() {
+  if (!db) return;
+  const body = { list: panConflicts.map(c => ({ n: c.n, key: c.key, cands: c.cands, srcs: c.srcs })) };
+  pcSaving = pcSaving.then(async () => { try { await db.doc("master/panConflicts").set(body); } catch (e) {} });
+}
+async function loadPanConflicts() {
+  if (!db) return;
+  try { const s = await db.doc("master/panConflicts").get(); if (s.exists) { const l = s.data().list || []; panConflicts = l.map(c => ({ n: String(c.n || ""), key: String(c.key || keyOf(c.n || "")), cands: (c.cands || []).map(String).filter(p => PAN_RE.test(p)), srcs: c.srcs || {} })).filter(c => c.cands.length > 1); } } catch (e) {}
+}
+$("pcRows").addEventListener("click", e => {
+  const use = e.target.closest("[data-pc]"), dis = e.target.closest("[data-pcd]");
+  if (use) {
+    const c = panConflicts[+use.dataset.pc], pan = use.dataset.pan;
+    const s = master.suppliers.find(x => keyOf(x[0]) === c.key);
+    if (s) s[1] = pan; else master.suppliers.push([c.n, pan]);
+    panConflicts.splice(+use.dataset.pc, 1); savePanConflicts(); drawConflicts(); saveMaster("PAN set for " + c.n);
+  } else if (dis) { panConflicts.splice(+dis.dataset.pcd, 1); savePanConflicts(); drawConflicts(); }
+});
 $("sq").addEventListener("input", drawMaster);
 $("sTab").addEventListener("change", e => { const i = e.target.dataset.si; if (i == null) return; const v = e.target.value.trim().toUpperCase(); if (v && !PAN_RE.test(v)) { e.target.classList.add("err"); return; } master.suppliers[+i][1] = v; saveMaster("PAN updated"); });
 $("sTab").addEventListener("click", e => { const i = e.target.dataset.del; if (i == null) return; master.suppliers.splice(+i, 1); saveMaster("Supplier removed"); });
@@ -433,18 +475,26 @@ $("pAdd").addEventListener("click", () => { const n = $("pn").value.trim(); if (
 $("mExp").addEventListener("click", async () => save("TDS_Master.xlsx", await masterWorkbook(master), "mastMsg"));
 $("mImp").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-  try { const b = await readBook(await f.arrayBuffer()); const m = masterFromSheets({ Suppliers: await b.aoa("Suppliers"), Projects: await b.aoa("Projects") }); if (!m.suppliers.length) throw new Error("no Suppliers sheet found"); master = m; saveMaster(`Imported ${m.suppliers.length} suppliers`); }
+  try { const b = await readBook(await f.arrayBuffer()); const m = masterFromSheets({ Suppliers: await b.aoa("Suppliers"), Projects: await b.aoa("Projects") }); if (!m.suppliers.length) throw new Error("no Suppliers sheet found");
+    panConflicts = []; const seenK = new Map(), sup = [];
+    for (const [n, p] of m.suppliers) { const k = keyOf(n); const first = seenK.get(k);
+      if (first) { if (p && PAN_RE.test(p)) { if (!first[1]) first[1] = p; else if (first[1] !== p) recordConflict(k, first[0], first[1], p, f.name); } continue; }
+      const row = [n, p]; seenK.set(k, row); sup.push(row); }
+    m.suppliers = sup; master = m; savePanConflicts(); drawConflicts(); saveMaster(`Imported ${m.suppliers.length} suppliers`); }
   catch (err) { $("mastMsg").textContent = "Could not import: " + err.message; }
 });
 dropZone("lDrop", "lPick", async files => {
-  const have = new Set(master.suppliers.map(s => keyOf(s[0]))); let added = 0, seen = 0;
-  for (const f of files) { try { for (const [n, p] of await learnFromBook(await readBook(await f.arrayBuffer()))) { seen++; const k = keyOf(n); if (have.has(k)) { const s = master.suppliers.find(x => keyOf(x[0]) === k); if (s && !s[1]) { s[1] = p; added++; } continue; } have.add(k); master.suppliers.push([n, p]); added++; } } catch (e) { $("lMsg").textContent = f.name + ": " + e.message; } }
-  $("lMsg").textContent = `${seen} names with PAN read, ${added} added to the master.`;
+  const have = new Set(master.suppliers.map(s => keyOf(s[0]))); let added = 0, seen = 0, clash = 0;
+  for (const f of files) { try { for (const [n, p] of await learnFromBook(await readBook(await f.arrayBuffer()))) { seen++; const k = keyOf(n);
+    if (have.has(k)) { const s = master.suppliers.find(x => keyOf(x[0]) === k); if (s && !s[1]) { s[1] = p; added++; } else if (s && s[1] !== p) { recordConflict(k, s[0], s[1], p, f.name); clash++; } continue; }
+    have.add(k); master.suppliers.push([n, p]); added++; } } catch (e) { $("lMsg").textContent = f.name + ": " + e.message; } }
+  $("lMsg").textContent = `${seen} names with PAN read, ${added} added to the master` + (clash ? `, ${clash} PAN conflict${clash > 1 ? "s" : ""} to review above` : "") + ".";
+  if (clash) { savePanConflicts(); drawConflicts(); }
   if (added) saveMaster(`Learnt ${added} PANs`);
 });
 
 /* ---------- start ---------- */
-drawMaster(); mFiles();
+drawMaster(); drawConflicts(); mFiles();
 (async () => {
   const cl = window.claude;
   if (!cl || !cl.use) { $("mastMsg").textContent = "Not connected to the shared master. Import TDS_Master.xlsx to start."; syncPill(); return; }
@@ -459,7 +509,7 @@ drawMaster(); mFiles();
     master = { suppliers: sl.map(x => [String(x.n ?? ""), String(x.p ?? "")]), projects: pl.map(x => [String(x.n ?? ""), String(x.e ?? "FCRA"), !!x.own]) };
     $("mastMsg").textContent = master.suppliers.length ? "Supplier PAN list and projects, shared by everyone using this app." : "The master is empty. Import TDS_Master.xlsx or learn PANs from files.";
   } catch (e) { clearTimeout(timer); $("mastMsg").textContent = "Could not load the shared master: " + (e && e.message || e); }
-  drawMaster(); if (M.dumps.length) mRun(); if (R.months.length) { R.docId = ""; await rLoadState(); rRun(); }
+  await loadPanConflicts(); drawMaster(); drawConflicts(); if (M.dumps.length) mRun(); if (R.months.length) { R.docId = ""; await rLoadState(); rRun(); }
 })();
 }
 </script>
