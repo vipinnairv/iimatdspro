@@ -58,6 +58,10 @@ tfoot td{font-weight:700;border-bottom:0}
 .hmenu button{background:none;border:0;border-bottom:2px solid transparent;color:var(--ink-2);font-size:13.5px;font-weight:600;padding:12px 14px;cursor:pointer;min-height:44px}
 .hmenu button:hover{color:var(--ink);background:var(--surface-2)}
 .hmenu button[aria-current=page]{color:var(--primary);border-bottom-color:var(--primary)}
+.hmenu{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.hmenu button{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;flex:none}
+.hmenu svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (max-width:600px){.hmenu button{padding:12px 10px;font-size:13px}}
 .hmenu button:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
 </style>
 <header class="topbar">
@@ -72,10 +76,11 @@ tfoot td{font-weight:700;border-bottom:0}
   </div>
 </header>
 <nav class="hmenu" id="menu" aria-label="Sections">
-  <button type="button" data-p="month" aria-current="page">Monthly working</button>
-  <button type="button" data-p="ret">Quarterly return (Form 140)</button>
-  <button type="button" data-p="mast">Masters</button>
-  <button type="button" data-p="guide">Guide</button>
+  <button type="button" data-p="month" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>TDS Monthly Working</button>
+  <button type="button" data-p="ret"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>TDS Returns</button>
+  <button type="button" data-p="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5"/></svg>Guide</button>
+  <button type="button" data-p="data"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg>Data Management</button>
+  <button type="button" data-p="license"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 7.7-7 9-4-1.3-7-4.6-7-9V6z"/></svg>License</button>
 </nav>
 
 <style>
@@ -125,6 +130,17 @@ input.in[type=date]{min-width:136px}
 .list{max-height:460px;overflow:auto}
 .credit{max-width:1240px;margin:8px auto 0;padding:16px max(3vw,14px) 28px;border-top:1px solid var(--line);color:var(--ink-3);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .credit b{color:var(--ink-2)}
+.credit a{color:var(--primary);text-decoration:none;font-weight:600}.credit a:hover{text-decoration:underline}
+.btn-danger{background:var(--danger);border-color:var(--danger);color:#fff}.btn-danger:hover{color:#fff;filter:brightness(.95)}
+.dlg{border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;max-width:440px;width:calc(100% - 32px);background:var(--surface);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.dlg::backdrop{background:rgba(20,15,10,.45)}
+.st-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.st-row:last-child{border-bottom:0}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.toc a{border:1px solid var(--line-2);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:600;color:var(--ink-2);text-decoration:none}
+.toc a:hover{border-color:var(--primary);color:var(--primary)}
+.steps{margin:0;padding-left:20px;display:grid;gap:8px}.steps li::marker{color:var(--primary);font-weight:700}
+.gsec{scroll-margin-top:60px}
+.lic h3{font-size:15px;margin:16px 0 6px}.lic p,.lic li{font-size:13.5px}.lic ol{padding-left:20px}
 </style>
 <main class="main">
 
@@ -203,10 +219,29 @@ input.in[type=date]{min-width:136px}
   </div>
 </section>
 
-<!-- ================= MASTERS ================= -->
-<section id="p-mast" class="hide">
+<!-- ================= DATA MANAGEMENT =================
+     Saved browser data, the reset, and the supplier and project masters. -->
+<section id="p-data" class="hide">
   <div class="page-head">
-    <div><h1 class="page-title">Masters</h1><p class="page-sub" id="mastMsg">Supplier PAN list and projects, shared by everyone using this app.</p></div>
+    <div><h1 class="page-title">Data Management</h1><p class="page-sub">What this browser keeps for you, the supplier PAN master and the project list.</p></div>
+  </div>
+  <div class="two">
+    <div class="card"><div class="card-head"><h2 class="card-title">Saved in this browser</h2><span class="muted sm" id="stWhere"></span></div><div class="card-body">
+      <p class="muted sm" style="margin-top:0">Your files and entries are saved as you work, so a refresh or an accidental close brings you back to where you were. Everything stays on this device; nothing is uploaded.</p>
+      <div id="stList"></div>
+    </div></div>
+    <div class="card" style="border-top:4px solid var(--danger)"><div class="card-head"><h2 class="card-title">Reset all data</h2></div><div class="card-body">
+      <p class="sm" style="margin-top:0">Clears everything this app has saved in this browser: the loaded GL dumps, monthly workings and last quarter's return file, the challan details, nil entries and reconciliation list, the PAN conflicts and the master kept in this browser. Use it when you hand over the device or want to start clean.</p>
+      <p class="muted sm">Download the master first if you want to keep it. In the shared Claude copy, the team master is not touched.</p>
+      <p style="margin-top:12px"><button class="btn btn-danger" id="resetBtn" type="button">Reset all data</button></p>
+    </div></div>
+  </div>
+  <div class="card"><div class="card-head"><h2 class="card-title">Data and privacy</h2></div><div class="card-body sm">
+    <p style="margin-top:0">TDS Desk is DPDP Act compliant by design. Every file you load is read inside your own browser and nothing is uploaded. The supplier master and the details you enter are kept in this browser, on this device only. Because no personal or supplier data is sent anywhere, the app meets the Digital Personal Data Protection Act, 2023.</p>
+    <p style="margin-bottom:0">The data lives in browser storage, so clearing the browser cache or site data removes it. A normal refresh is safe.</p>
+  </div></div>
+  <div class="page-head" style="margin-top:8px">
+    <div><h2 class="page-title" style="font-size:22px">Supplier and project master</h2><p class="page-sub" id="mastMsg">Supplier PAN list and projects, shared by everyone using this app.</p></div>
     <div class="actions"><button class="btn" id="mExp" type="button">Download master</button><label class="btn" for="mImp">Import master</label><input type="file" id="mImp" accept=".xlsx" class="hide"></div>
   </div>
   <div class="card hide" id="pcBox" style="border-left:4px solid var(--warning)">
@@ -229,41 +264,126 @@ input.in[type=date]{min-width:136px}
   </div>
 </section>
 
-<!-- ================= GUIDE ================= -->
+<!-- ================= GUIDE =================
+     Step by step instructions for every part of the app. -->
 <section id="p-guide" class="hide">
-  <div class="page-head"><div><h1 class="page-title">Guide</h1><p class="page-sub">How the desk works, month by month and quarter by quarter.</p></div></div>
-  <div class="two">
-    <div class="card"><div class="card-head"><h2 class="card-title">Every month</h2></div><div class="card-body sm">
-      <ol style="margin:0;padding-left:18px;display:grid;gap:6px">
-        <li>Export the GL for the month from ERPNext for FCRA and for Non FCRA.</li>
-        <li>Drop both files on Monthly working. TDS lines are picked from the TDS ledgers; the taxable value and rate are read from the voucher narration.</li>
-        <li>Give a PAN for any new supplier once. It is kept in the master.</li>
-        <li>Clear the points to check, especially reversals, duplicates and lines with no taxable value in the narration.</li>
-        <li>Pay one challan for each entity and nature as listed under Challans to pay, before the 7th. Salary TDS goes under code 1002.</li>
-        <li>Download the working and keep it; it feeds the quarterly return.</li>
-      </ol></div></div>
-    <div class="card"><div class="card-head"><h2 class="card-title">Every quarter</h2></div><div class="card-body sm">
-      <ol style="margin:0;padding-left:18px;display:grid;gap:6px">
-        <li>Drop last quarter's final Saral file and the three monthly workings.</li>
-        <li>Enter each challan's number, date, BSR code and amount. Add any older challan used, and any nil or lower deduction payments.</li>
-        <li>Clear every item marked Must fix. Compare the control totals with your books.</li>
-        <li>Optional: paste the deposited challan list into the reconciliation to catch a wrong number, date, BSR or amount before you file.</li>
-        <li>Download the Saral file, import it in Saral TDS, generate the FVU file and file Form 140.</li>
-        <li>Keep the filed Saral file; it is next quarter's step 1.</li>
-      </ol>
-      <p class="muted" style="margin-top:10px">The salary return (Form 138) needs employee wise payroll data and is not built here.</p></div></div>
-  </div>
-  <div class="card"><div class="card-head"><h2 class="card-title">Data and privacy</h2></div><div class="card-body sm">
-    <p>TDS Desk is DPDP Act compliant by design. Every file you load is read inside your own browser and nothing is uploaded. The supplier master and the challan details you enter are kept in this browser, on this device only, and never leave your machine. Because no personal or supplier data is sent anywhere, the app meets the Digital Personal Data Protection Act, 2023.</p>
-    <p style="margin-top:6px">The data lives in your browser storage, so do not clear the cache, clear site data or do a hard refresh while working, or the saved master and challan details will be lost. A normal refresh is fine.</p>
+  <div class="page-head"><div><h1 class="page-title">Guide</h1><p class="page-sub">How to use TDS Desk, from the first setup to filing the quarterly return.</p></div></div>
+  <nav class="toc" aria-label="Guide contents">
+    <a href="#g-start" data-jump="g-start">Getting started</a>
+    <a href="#g-month" data-jump="g-month">TDS Monthly Working</a>
+    <a href="#g-ret" data-jump="g-ret">TDS Returns</a>
+    <a href="#g-data" data-jump="g-data">Data Management</a>
+    <a href="#g-py" data-jump="g-py">Python tools</a>
+    <a href="#g-help" data-jump="g-help">When something looks wrong</a>
+  </nav>
+
+  <div class="card gsec" id="g-start"><div class="card-head"><h2 class="card-title">Getting started (once)</h2></div><div class="card-body">
+    <ol class="steps">
+      <li>Open <b>Data Management</b> and click <b>Import master</b>. Choose <b>TDS_Master.xlsx</b>, the supplier PAN list and project list. It is saved in this browser.</li>
+      <li>Check the <b>Projects</b> list. Tick <b>Own bank</b> for any Non FC project whose TDS is paid from the project's own account.</li>
+      <li>If a <b>PAN conflicts to review</b> card appears, pick the right PAN for each supplier or dismiss it.</li>
+      <li>That is all the setup. From now on the master grows as you give PANs for new suppliers.</li>
+    </ol>
   </div></div>
-  <div class="card"><div class="card-head"><h2 class="card-title">Licence</h2></div><div class="card-body sm">
-    <p>TDS Desk was prepared by Vipin Nair for the internal use of CIIE Initiatives. The software, its screens and its code are the property of Vipin Nair. All rights reserved.</p>
-    <p style="margin-top:6px">It may not be copied, downloaded for use elsewhere, distributed, resold or offered free of charge to anyone outside CIIE Initiatives without written permission. Access is given only to people the owner shares it with.</p>
+
+  <div class="card gsec" id="g-month"><div class="card-head"><h2 class="card-title">TDS Monthly Working (every month)</h2></div><div class="card-body">
+    <ol class="steps">
+      <li>In ERPNext, export the GL for the month for <b>FCRA</b> and for <b>Non FCRA</b>. The saved report "Vipin GL Report With Bill No and Payment Ref" gives the right columns.</li>
+      <li>Open <b>TDS Monthly Working</b> and drop both GL dumps on the drop area, or click it to choose them. The app works out which file is FCRA and which is Non FC.</li>
+      <li>Read the cards at the top: total TDS for the month, the FCRA and Non FC split, salary, and the <b>Difference with GL</b>. A difference of nil means the working ties to the TDS ledgers.</li>
+      <li>If a <b>New suppliers</b> card shows, type each PAN and click save. They go into the master and the working updates.</li>
+      <li>Open <b>Review, Points to check</b> and clear each point: missing PAN, taxable value not found in the narration, rate not matching the PAN type, duplicate invoice numbers, reversals.</li>
+      <li>Use <b>All TDS lines</b> to see every line, and <b>GL reconciliation</b> to see each TDS ledger against the working.</li>
+      <li>Pay the challans listed under <b>Challans to pay</b>, one for each entity and nature, before the 7th. Salary TDS goes under code 1002 in the Other than Corporate challan.</li>
+      <li>Click <b>Download working</b> and keep the file. It is the input for the quarterly return.</li>
+    </ol>
+  </div></div>
+
+  <div class="card gsec" id="g-ret"><div class="card-head"><h2 class="card-title">TDS Returns, Form 140 (every quarter)</h2></div><div class="card-body">
+    <ol class="steps">
+      <li>Open <b>TDS Returns</b>. In step 1 drop last quarter's <b>final Saral file</b>. It brings the deductor details and the deductee master forward.</li>
+      <li>In step 2 drop the quarter's <b>three monthly workings</b>. The challans needed appear in step 3, one for each month, entity and nature.</li>
+      <li>In step 3 drop the <b>challan receipt PDFs</b> you downloaded after paying. Each one fills its challan number, date, BSR code and amount against the right row. You can also type or correct any field by hand.</li>
+      <li>If an older challan was used (for example an unconsumed March challan), click <b>Add older challan</b> and enter the part used, the month, entity, nature and code.</li>
+      <li>In step 4 add any <b>nil or lower deduction</b> payment, with its remark and certificate number.</li>
+      <li>In step 5 read the control totals and clear every item marked <b>Must fix</b>. Items marked Check are for a second look.</li>
+      <li>Optional, step 6: paste the list of deposited challans to catch a wrong number, date, BSR or amount before filing.</li>
+      <li>Click <b>Download Saral file</b>, import it in Saral TDS, generate the FVU and file Form 140. Keep the filed Saral file; it is next quarter's step 1.</li>
+    </ol>
+    <p class="muted sm" style="margin-bottom:0">The salary return (Form 138) needs an employee wise payroll register and is not built here.</p>
+  </div></div>
+
+  <div class="card gsec" id="g-data"><div class="card-head"><h2 class="card-title">Data Management</h2></div><div class="card-body">
+    <ol class="steps">
+      <li><b>Saved in this browser</b> shows what the app is keeping for you. Files and entries are saved as you work, so a refresh brings everything back.</li>
+      <li><b>Learn PANs from files</b>: drop any TDS working, payment sheet or Saral file and the app adds supplier PANs it does not have yet.</li>
+      <li><b>Suppliers and PAN</b>: search, add, correct or remove a supplier. <b>Projects</b>: add a project or change Own bank.</li>
+      <li><b>Download master</b> saves a backup copy of the master as an Excel file. Do this before a reset or when moving to another computer.</li>
+      <li><b>Reset all data</b> clears everything saved in this browser. You must type RESET to confirm, so it cannot happen by a stray click.</li>
+    </ol>
+  </div></div>
+
+  <div class="card gsec" id="g-py"><div class="card-head"><h2 class="card-title">Python tools (optional, on your own computer)</h2></div><div class="card-body">
+    <ol class="steps">
+      <li>Install Python and run <code>pip install -r engine/requirements.txt</code> once.</li>
+      <li><b>Scrutiny report</b>: drop the workings, master, return and GL files on <code>engine/run_scrutiny.bat</code>. It rechecks every number on its own and writes a findings report in Excel, most serious first.</li>
+      <li><b>Challan reader</b>: drop the challan PDFs and the month's working on <code>engine/read_challans.bat</code>. It lists each challan and tags every deductee with the challan number it is paid under.</li>
+      <li>The Word file "Python code guide" explains each Python function in plain language.</li>
+    </ol>
+  </div></div>
+
+  <div class="card gsec" id="g-help"><div class="card-head"><h2 class="card-title">When something looks wrong</h2></div><div class="card-body">
+    <ol class="steps">
+      <li><b>Difference with GL is not nil</b>: open GL reconciliation and look for a reversal or a TDS line booked to an unusual ledger.</li>
+      <li><b>A challan PDF shows No match</b>: check that the right month's working is loaded and that the challan amount equals that row's TDS plus any salary.</li>
+      <li><b>A supplier has no PAN</b>: give it once in the working or in Data Management; every later month picks it up.</li>
+      <li><b>Everything disappeared</b>: browser data was cleared. Import the master again from your backup and drop the files again.</li>
+    </ol>
   </div></div>
 </section>
+
+<!-- ================= LICENSE =================
+     Proprietary licence. Edit the bracketed details to customise. -->
+<section id="p-license" class="hide">
+  <div class="page-head"><div><h1 class="page-title">License</h1><p class="page-sub">Proprietary software licence for TDS Desk.</p></div></div>
+  <div class="card"><div class="card-body lic">
+    <p style="margin-top:0"><b>TDS Desk</b><br>Copyright &copy; 2026 Vipin Nair. All rights reserved.</p>
+    <p>This software, including its screens, layout, workbooks it produces, documentation and source code (together, the "Software"), is the property of Vipin Nair (the "Owner"). It is licensed, not sold, to CIIE Initiatives (the "Licensee") for its internal use only, on the terms below.</p>
+    <h3>1. Grant of use</h3>
+    <p>The Owner grants the Licensee a personal, non exclusive, non transferable and revocable right to use the Software for preparing the Licensee's own TDS workings and returns, by people the Owner has shared it with.</p>
+    <h3>2. Restrictions</h3>
+    <ol>
+      <li>The Software may not be copied, downloaded for use elsewhere, modified, translated or reverse engineered, except as the law expressly allows.</li>
+      <li>It may not be sold, rented, sublicensed, distributed, published or offered free of charge to anyone outside the Licensee.</li>
+      <li>Copyright notices and this licence may not be removed or altered.</li>
+    </ol>
+    <h3>3. Ownership</h3>
+    <p>All rights, title and interest in the Software stay with the Owner. No right is granted except as stated in this licence.</p>
+    <h3>4. Data</h3>
+    <p>The Software reads files in the user's browser and does not upload them. The Licensee is responsible for the data it enters and for keeping its own backups.</p>
+    <h3>5. No warranty</h3>
+    <p>The Software is provided "as is". Its results are an aid to preparation and must be reviewed by the Licensee before any payment or filing. The Owner is not liable for any loss, penalty or interest arising from its use.</p>
+    <h3>6. Termination</h3>
+    <p>This licence ends automatically if its terms are broken, or when the Owner withdraws access. On termination the Licensee must stop using the Software and delete any copies.</p>
+    <h3>7. Contact</h3>
+    <p style="margin-bottom:0">For permissions beyond this licence, write to the Owner: Vipin Nair, Finance and Accounts, CIIE Initiatives, Ahmedabad.</p>
+  </div></div>
+  <p class="muted sm">Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved. For CIIE Initiatives' internal use only; not for copying or redistribution.</p>
+</section>
+
 </main>
-<footer class="credit"><span>Prepared by <b>Vipin Nair</b> for <b>CIIE Initiatives</b></span><span>Runs in your browser, DPDP Act compliant. Data stays on this device.</span><span>&copy; 2026 Vipin Nair. All rights reserved. For CIIE Initiatives' internal use only; not for copying or redistribution.</span></footer>
+<footer class="credit"><span>Prepared by <b>Vipin Nair</b> for <b>CIIE Initiatives</b>. Runs in your browser, DPDP Act compliant. Data stays on this device.</span><span><a href="#guide" data-go="guide">Guide</a> &middot; <a href="#data" data-go="data">Data Management</a> &middot; <a href="#license" data-go="license">License</a></span><span>&copy; 2026 Vipin Nair. All rights reserved. For CIIE Initiatives' internal use only; not for copying or redistribution.</span></footer>
+
+<!-- Confirmation dialog for Reset all data: the reset runs only after typing RESET. -->
+<dialog id="resetDlg" class="dlg" aria-labelledby="resetTitle">
+  <form method="dialog">
+    <h2 id="resetTitle" class="card-title">Reset all data?</h2>
+    <p class="sm">This deletes every file, entry and setting TDS Desk has saved in this browser. It cannot be undone.</p>
+    <label class="sm" for="resetTxt">Type <b>RESET</b> to confirm</label>
+    <input class="in" id="resetTxt" autocomplete="off" style="margin-top:6px">
+    <div class="actions" style="justify-content:flex-end;margin-top:14px"><button class="btn" value="cancel" type="submit">Cancel</button><button class="btn btn-danger" id="resetGo" value="go" type="submit" disabled>Reset all data</button></div>
+  </form>
+</dialog>
 
 <script>
 {
@@ -279,10 +399,9 @@ let master = { suppliers: [], projects: [] }, db = null, dl = null, panConflicts
 let M = { dumps: [], res: null, view: "x" };
 let R = { prev: null, prevName: "", tpl: null, months: [], ret: null, state: { challans: {}, older: [], nil: [], recon: "" }, docId: "" };
 
-/* ---------- navigation ---------- */
-$("menu").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; go(b.dataset.p); });
-function go(p) { for (const b of $("menu").children) { if (b.dataset.p === p) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); } for (const s of ["month", "ret", "mast", "guide"]) $("p-" + s).classList.toggle("hide", s !== p); if (location.hash !== "#" + p) history.replaceState(null, "", "#" + p); }
-if (["month", "ret", "mast", "guide"].includes(location.hash.slice(1))) go(location.hash.slice(1));
+/* ---------- drop zones ----------
+   Wires a drop area and its hidden file input to one handler. rx filters the file
+   names accepted on drop (Excel files unless told otherwise). */
 function dropZone(zone, input, fn, rx) {
   const z = $(zone), pat = rx || /\.xlsx$/i;
   ["dragenter", "dragover"].forEach(t => z.addEventListener(t, e => { e.preventDefault(); z.classList.add("over"); }));
@@ -294,6 +413,55 @@ function dropZone(zone, input, fn, rx) {
 const LS = (() => { try { const k = "__tds_t"; localStorage.setItem(k, "1"); localStorage.removeItem(k); return localStorage; } catch (e) { return null; } })();
 const lsGet = k => { if (!LS) return null; try { const v = LS.getItem("tdsdesk:" + k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } };
 const lsSet = (k, v) => { if (!LS) return false; try { LS.setItem("tdsdesk:" + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+
+/* ---------- browser file store (IndexedDB) ----------
+   Keeps the raw bytes of every file you drop (GL dumps, monthly workings, last
+   quarter's Saral file) so an accidental refresh can rebuild every screen. Keys:
+   "m:<entity>" for GL dumps, "r:prev" for the Saral file, "r:m:<month key>" for
+   monthly workings. Each value is { name, buf }. Failures are ignored quietly: the
+   app still works, it just will not survive a refresh. */
+const FS = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error("IndexedDB not available"));
+    const q = indexedDB.open("tdsdesk", 1);
+    q.onupgradeneeded = () => q.result.createObjectStore("files");
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  }));
+  const write = async (fn) => { const d = await open(); return new Promise((res, rej) => { const t = d.transaction("files", "readwrite"); fn(t.objectStore("files")); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); };
+  return {
+    put: (k, v) => write(st => st.put(v, k)).catch(() => {}),
+    del: k => write(st => st.delete(k)).catch(() => {}),
+    /* every saved entry as [key, value] pairs */
+    all: async () => {
+      try { const d = await open(); return await new Promise((res, rej) => { const st = d.transaction("files").objectStore("files"), ks = st.getAllKeys(), vs = st.getAll(); vs.onsuccess = () => res(ks.result.map((k, i) => [k, vs.result[i]])); vs.onerror = () => rej(vs.error); }); }
+      catch (e) { return []; }
+    },
+    /* deletes the whole database (used by Reset all data) */
+    clear: async () => { try { if (dbp) (await dbp).close(); } catch (e) { } dbp = null; await new Promise(res => { try { const q = indexedDB.deleteDatabase("tdsdesk"); q.onsuccess = q.onerror = q.onblocked = () => res(); } catch (e) { res(); } }); }
+  };
+})();
+
+/* ---------- navigation ----------
+   Five pages. The open page is kept in the address (#month, #ret, ...) and in
+   browser storage, so a refresh reopens it. Links with data-go switch page and
+   links with data-jump scroll to a part of the Guide. */
+const PAGES = ["month", "ret", "guide", "data", "license"];
+function go(p) {
+  if (p === "mast") p = "data";
+  if (!PAGES.includes(p)) p = "month";
+  for (const b of $("menu").children) { if (b.dataset.p === p) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
+  for (const s of PAGES) $("p-" + s).classList.toggle("hide", s !== p);
+  if (location.hash !== "#" + p) history.replaceState(null, "", "#" + p);
+  lsSet("page", p);
+  if (p === "data") drawStorage();
+}
+$("menu").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { go(b.dataset.p); window.scrollTo(0, 0); } });
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); go(a.dataset.go); window.scrollTo(0, 0); return; }
+  const j = e.target.closest("[data-jump]"); if (j) { e.preventDefault(); const t = $(j.dataset.jump); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }
+});
+go(location.hash.slice(1) || lsGet("page") || "month");
 async function save(filename, bytes, msgEl) {
   const el = $(msgEl);
   if (dl) {
@@ -311,11 +479,17 @@ async function save(filename, bytes, msgEl) {
 function syncPill() { const p = $("tbSync"); const where = db ? "shared" : LS ? "this browser" : "this session"; p.className = "tb-pill " + (db ? "ok" : "local"); p.textContent = `Master: ${master.suppliers.length} PANs, ${where}`; }
 
 /* ---------- monthly ---------- */
+/* Reads one GL dump into M.dumps (one per entity). With persist, the file is also
+   kept in the browser file store so it comes back after a refresh. */
+async function addGlDump(name, buf, persist) {
+  try {
+    const g = glRecords(await readXlsx(buf.slice(0)));
+    M.dumps = M.dumps.filter(d => d.entity !== g.entity); M.dumps.push({ ...g, name });
+    if (persist) FS.put("m:" + g.entity, { name, buf });
+  } catch (e) { M.err = name + ": " + e.message; }
+}
 dropZone("mDrop", "mPick", async files => {
-  for (const f of files) {
-    try { const g = glRecords(await readXlsx(await f.arrayBuffer())); M.dumps = M.dumps.filter(d => d.entity !== g.entity); M.dumps.push({ ...g, name: f.name }); }
-    catch (e) { M.err = f.name + ": " + e.message; }
-  }
+  for (const f of files) await addGlDump(f.name, await f.arrayBuffer(), true);
   mFiles(); mRun();
 });
 function mFiles() {
@@ -362,18 +536,32 @@ $("mPanSave").addEventListener("click", () => {
 });
 
 /* ---------- quarterly return ---------- */
+/* Step 1: last quarter's Saral file. It is both the source of the deductor and
+   deductee details and the template the new file is written into. */
+async function addPrevReturn(name, buf, persist) {
+  try {
+    R.prev = await prevReturnFromBook(await readBook(buf.slice(0)));
+    R.tpl = buf; R.prevName = name; R.err1 = "";
+    if (persist) FS.put("r:prev", { name, buf });
+  } catch (e) { R.err1 = name + ": " + e.message; }
+}
+/* Step 2: one monthly working. The latest month in the file decides which month it
+   is; dropping the same month again replaces it. */
+async function addMonthWorking(name, buf, persist) {
+  try {
+    const rows = await workingFromBook(await readBook(buf.slice(0)));
+    const mks = [...new Set(rows.map(r => monthKey(r.dt)).filter(Boolean))].sort(), mk = mks[mks.length - 1];
+    R.months = R.months.filter(m => m.mk !== mk); R.months.push({ name, mk, rows }); R.err2 = "";
+    if (persist) FS.put("r:m:" + mk, { name, buf });
+  } catch (e) { R.err2 = name + ": " + e.message; }
+}
 dropZone("rDrop1", "rPick1", async files => {
   const f = files[0]; if (!f) return;
-  try { const buf = await f.arrayBuffer(); const b = await readBook(buf.slice(0)); R.prev = await prevReturnFromBook(b); R.tpl = buf; R.prevName = f.name; R.err1 = ""; }
-  catch (e) { R.err1 = f.name + ": " + e.message; }
+  await addPrevReturn(f.name, await f.arrayBuffer(), true);
   rFiles(); rRun();
 });
 dropZone("rDrop2", "rPick2", async files => {
-  for (const f of files) {
-    try { const rows = await workingFromBook(await readBook(await f.arrayBuffer())); const mks = [...new Set(rows.map(r => monthKey(r.dt)).filter(Boolean))].sort();
-      const mk = mks[mks.length - 1]; R.months = R.months.filter(m => m.mk !== mk); R.months.push({ name: f.name, mk, rows }); R.err2 = ""; }
-    catch (e) { R.err2 = f.name + ": " + e.message; }
-  }
+  for (const f of files) await addMonthWorking(f.name, await f.arrayBuffer(), true);
   R.months.sort((a, b) => a.mk - b.mk); rFiles(); await rLoadState(); rRun();
 });
 dropZone("rChDrop", "rChPick", files => readChallanPdfs(files), /\.pdf$/i);
@@ -569,7 +757,47 @@ dropZone("lDrop", "lPick", async files => {
   if (added) saveMaster(`Learnt ${added} PANs`);
 });
 
-/* ---------- start ---------- */
+/* ---------- restore after a refresh ----------
+   Feeds every saved file back through the same readers used on drop. */
+async function restoreFiles() {
+  for (const [k, v] of await FS.all()) {
+    if (!v || !v.buf) continue;
+    if (k.startsWith("m:")) await addGlDump(v.name, v.buf, false);
+    else if (k === "r:prev") await addPrevReturn(v.name, v.buf, false);
+    else if (k.startsWith("r:m:")) await addMonthWorking(v.name, v.buf, false);
+  }
+  R.months.sort((a, b) => a.mk - b.mk); mFiles(); rFiles();
+}
+
+/* ---------- Data Management: what is saved ---------- */
+async function drawStorage() {
+  const kb = n => (n / 1024 < 1024 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB");
+  const row = (l, v) => `<div class="st-row"><span>${l}</span><span class="muted">${v}</span></div>`;
+  $("stWhere").textContent = db ? "Shared Claude copy" : LS ? "This browser" : "This session only";
+  const files = (await FS.all()).filter(([, v]) => v && v.buf).map(([k, v]) => row(k.startsWith("m:") ? "GL dump, " + esc(k.slice(2)) : k === "r:prev" ? "Last quarter's Saral file" : "Monthly working, " + monthName(+k.slice(4)), esc(v.name) + " &middot; " + kb(v.buf.byteLength)));
+  const qs = LS ? Object.keys(LS).filter(k => k.startsWith("tdsdesk:returns:")).map(k => k.slice(16)) : [];
+  $("stList").innerHTML = row("Supplier master", `${master.suppliers.length} suppliers, ${master.projects.length} projects` + (db ? " (shared)" : ""))
+    + row("PAN conflicts to review", String(panConflicts.length))
+    + (files.length ? files.join("") : row("Saved files", "none yet"))
+    + row("Challan details saved", qs.length ? esc(qs.join(", ")) : (db ? "kept in the shared copy" : "none yet"));
+}
+
+/* ---------- Reset all data ----------
+   Opens a dialog; the reset runs only after the user types RESET. It removes every
+   tdsdesk key from localStorage and deletes the IndexedDB file store, then reloads. */
+$("resetBtn").addEventListener("click", () => { $("resetTxt").value = ""; $("resetGo").disabled = true; $("resetDlg").showModal(); $("resetTxt").focus(); });
+$("resetTxt").addEventListener("input", e => { $("resetGo").disabled = e.target.value.trim().toUpperCase() !== "RESET"; });
+$("resetDlg").addEventListener("close", async () => { if ($("resetDlg").returnValue === "go") await resetAll(); });
+async function resetAll() {
+  if (LS) for (const k of Object.keys(LS)) if (k.startsWith("tdsdesk:")) LS.removeItem(k);
+  await FS.clear();
+  history.replaceState(null, "", location.pathname + location.search);
+  location.reload();
+}
+
+/* ---------- start ----------
+   Draw empty screens first, then load the master (shared db in Claude, browser
+   storage elsewhere), restore saved files and rebuild the working and return. */
 drawMaster(); drawConflicts(); mFiles();
 async function startLocal() {
   const m = lsGet("master");
@@ -577,6 +805,7 @@ async function startLocal() {
   await loadPanConflicts();
   $("mastMsg").textContent = master.suppliers.length ? "Supplier PAN list and projects, saved in this browser on this device." : "Import TDS_Master.xlsx to start. It is saved in this browser, on this device only, never uploaded.";
   drawMaster(); drawConflicts(); syncPill();
+  await restoreFiles();
   if (M.dumps.length) mRun();
   if (R.months.length) { R.docId = ""; await rLoadState(); rRun(); }
 }
@@ -594,7 +823,7 @@ async function startLocal() {
     master = { suppliers: sl.map(x => [String(x.n ?? ""), String(x.p ?? "")]), projects: pl.map(x => [String(x.n ?? ""), String(x.e ?? "FCRA"), !!x.own]) };
     $("mastMsg").textContent = master.suppliers.length ? "Supplier PAN list and projects, shared by everyone using this app." : "The master is empty. Import TDS_Master.xlsx or learn PANs from files.";
   } catch (e) { clearTimeout(timer); $("mastMsg").textContent = "Could not load the shared master: " + (e && e.message || e); }
-  await loadPanConflicts(); drawMaster(); drawConflicts(); if (M.dumps.length) mRun(); if (R.months.length) { R.docId = ""; await rLoadState(); rRun(); }
+  await loadPanConflicts(); drawMaster(); drawConflicts(); await restoreFiles(); if (M.dumps.length) mRun(); if (R.months.length) { R.docId = ""; await rLoadState(); rRun(); }
 })();
 }
 </script>

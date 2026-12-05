@@ -28,6 +28,10 @@ GitHub Pages: served from the `docs` folder on `main` (source: Deploy from a bra
 
 Hosted app: Claude artifact slug `494a553c-9398-453b-8020-52e587d052a8`, title "TDS Desk, CIIE Initiatives". Capabilities declared: `db` (rules: read and write need `interact`) and `downloads`. Desktop install was removed on purpose. db documents: `master/suppliers` `{list:[{n,p}]}`, `master/projects` `{list:[{n,e,own}]}`, `returns/<taxYear>-Q<n>` `{challans:{slotKey:{no,date,bsr,total}}, older:[...], nil:[...]}`. The shared master in db still holds only 68 suppliers; the user should use Masters, Import master with `data/TDS_Master.xlsx` once.
 
+## Navigation and browser storage
+
+Menu pages: TDS Monthly Working (`#month`), TDS Returns (`#ret`), Guide (`#guide`), Data Management (`#data`, the old Masters page plus storage list and Reset all data), License (`#license`). The open page is kept in the hash and in `tdsdesk:page`. Dropped files (GL dumps `m:<entity>`, Saral file `r:prev`, monthly workings `r:m:<mk>`) are kept as raw bytes in IndexedDB database `tdsdesk`, store `files`, and fed back through the same readers on load (`restoreFiles`). Reset all data needs RESET typed in a dialog, clears every `tdsdesk:` localStorage key and deletes the IndexedDB database; it does not touch the shared Claude db master. `engine/Python_Code_Guide.docx` explains every Python function in plain words (generated with python-docx; keep it out of `docs`).
+
 ## Entity and data facts
 
 * Deductor: CIIE INITIATIVES, TAN AHMC02851C, PAN AADCC5039P, deductor type Company. Responsible person Sanea Vakaliya (Director, Fin and Legal). BSR code used for challans: 0180002.

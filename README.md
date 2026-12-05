@@ -9,7 +9,9 @@ Prepared by Vipin Nair. Proprietary, see LICENSE.
 
 **Quarterly return.** Takes the quarter's three monthly workings and last quarter's Saral TDS file, plus the challan details, and writes the Saral TDS import file for Form 140. That file has the same Deductor, DedMaster, Deduction and Challan sheets. New deductees are added to the deductee master, and every deduction is linked to its challan. You can drop the Income Tax challan receipt PDFs onto the return and the app reads each one and fills in its challan number, date, BSR code and amount against the right month, entity and nature. Older challans (for example an unconsumed March challan) and nil or lower deduction entries are handled too.
 
-**Masters.** Supplier PAN list and project list, shared by the team. PANs can be learnt from any working, payment sheet or Saral file.
+**Data Management.** Supplier PAN list and project list, PAN conflict review, a list of what is saved in the browser, and Reset all data (asks you to type RESET). Every file you drop and every challan detail you enter is saved in the browser (IndexedDB and localStorage), so a refresh brings the screens back.
+
+**Guide and License.** The Guide page gives step by step instructions for every part of the app; the License page holds the proprietary licence.
 
 Form 138 (salary) is not built here, because it needs employee wise payroll data.
 
@@ -32,6 +34,7 @@ Form 138 (salary) is not built here, because it needs employee wise payroll data
 | build.py | Joins src into app/index.html. Run after any change. |
 | tools/make_tds_working.py | Command line version of the monthly working (Python, pandas and openpyxl). |
 | tools/Run TDS Working.bat | Windows launcher: drag both GL dumps onto it. |
+| engine/Python_Code_Guide.docx | Plain language guide to every Python function. |
 | engine/ | Local Python tools: the scrutiny engine (a second pair of eyes on the numbers) and the challan reader (reads challan PDFs and tags deductees). See engine/README.md. |
 | data/TDS_Master.xlsx | Supplier PAN master (951 suppliers) and project list. Confidential. |
 
@@ -39,11 +42,11 @@ Form 138 (salary) is not built here, because it needs employee wise payroll data
 
 The app runs in two places. In Claude it is hosted privately and shared only with named people, with a shared supplier master and the quarter's challan details saved for the whole team. On GitHub Pages at https://vipinnairv.github.io/iimatdspro/ it runs standalone: the master, PAN conflicts and challan details are kept in that browser on that device only. Either way files are read inside the browser and never uploaded.
 
-First time: open Masters and use Import master with data/TDS_Master.xlsx.
+First time: open Data Management and use Import master with data/TDS_Master.xlsx.
 
-Each month: Monthly working, drop both GL dumps, clear the points to check, pay the listed challans, download the working.
+Each month: TDS Monthly Working, drop both GL dumps, clear the points to check, pay the listed challans, download the working.
 
-Each quarter: Quarterly return, drop last quarter's final Saral file and the three monthly workings, drop the challan receipt PDFs to fill in each challan (or type them), clear every Must fix item, optionally reconcile against the deposited challan list, download the Saral file, import it in Saral TDS and generate the FVU.
+Each quarter: TDS Returns, drop last quarter's final Saral file and the three monthly workings, drop the challan receipt PDFs to fill in each challan (or type them), clear every Must fix item, optionally reconcile against the deposited challan list, download the Saral file, import it in Saral TDS and generate the FVU.
 
 ## Keeping it private
 

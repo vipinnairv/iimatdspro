@@ -3,7 +3,9 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 
 /* ================= zip ================= */
 async function inflate(b) { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()); }
+/* Packs bytes with raw deflate, used when writing .xlsx files. */
 async function deflate(b) { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); }
+/* Reads a zip archive (an .xlsx is a zip) and returns a map of file path to bytes. */
 async function unzip(buf) {
   const u = new Uint8Array(buf), dv = new DataView(u.buffer, u.byteOffset, u.byteLength);
   let e = -1;
@@ -22,8 +24,11 @@ async function unzip(buf) {
   const bytes = async name => { const f = ent.get(name); if (!f) return null; if (f.m === 8) return inflate(f.data); if (f.m === 0) return f.data; throw new Error("Unsupported compression in Excel file"); };
   return { names: [...ent.keys()], bytes, text: async name => { const b = await bytes(name); return b ? dec.decode(b) : null; } };
 }
+/* Lookup table for the CRC32 checksum every zip entry needs. */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+/* Works out the CRC32 checksum of a byte array. */
 function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+/* Builds a zip archive from a list of {name, data} entries; compresses where it saves space. */
 async function zip(files) {
   const parts = [], cd = []; let off = 0;
   for (const f of files) {
@@ -47,11 +52,17 @@ async function zip(files) {
 const ent = s => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (m, c) => c[0] === "#"
   ? String.fromCodePoint(c[1].toLowerCase() === "x" ? parseInt(c.slice(2), 16) : parseInt(c.slice(1), 10))
   : { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[c.toLowerCase()]);
+/* Reads the attributes of an XML tag into a plain object. */
 const attrs = s => { const o = {}; s.replace(/([\w:]+)="([^"]*)"/g, (m, k, v) => { o[k] = ent(v); return m; }); return o; };
+/* Joins the text runs of a shared string, skipping phonetic hints. */
 function tText(x) { let s = ""; x.replace(/<rPh[\s\S]*?<\/rPh>/g, "").replace(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g, (m, a) => { s += a; return m; }); return ent(s); }
+/* Column letters to a zero based index, for example "C" to 2. */
 function colIdx(ref) { let n = 0; for (const ch of ref.replace(/\d+/g, "")) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; }
+/* Zero based index to column letters, for example 2 to "C". */
 const colL = n => { let s = ""; n++; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = (n - m - 1) / 26; } return s; };
+/* Reads the workbook's shared strings table. */
 function parseSST(x) { const ss = []; if (x) for (const m of x.match(/<si>[\s\S]*?<\/si>|<si\/>/g) || []) ss.push(tText(m)); return ss; }
+/* Turns one worksheet's XML into an array of rows (array of arrays). */
 function sheetToAoa(xml, ss) {
   const rows = [];
   for (const rm of xml.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
@@ -65,6 +76,7 @@ function sheetToAoa(xml, ss) {
   }
   return Array.from(rows, x => x || []);
 }
+/* Opens an .xlsx and returns its sheet names plus a reader for any sheet. */
 async function readBook(buf) {
   const z = await unzip(buf);
   const wb = await z.text("xl/workbook.xml"); if (!wb) throw new Error("This is not an Excel workbook");
@@ -77,20 +89,31 @@ async function readBook(buf) {
   }
   return { z, ss, order, sheets, aoa: async name => { const s = sheets[name]; if (!s) return null; if (!s.xml) s.xml = await z.text(s.path) || ""; return sheetToAoa(s.xml, ss); } };
 }
+/* Shortcut: rows of the first sheet of an .xlsx. */
 async function readXlsx(buf) { const b = await readBook(buf); return b.aoa(b.order[0]); }
 
 /* ================= helpers ================= */
 const SUFFIX = /\s*-\s*N?FC\s*$/i;
+/* Supplier name without the book suffix and extra spaces. */
 const baseName = s => String(s ?? "").replace(SUFFIX, "").replace(/\s+/g, " ").trim();
+/* Matching key for a name: upper case letters and digits only. */
 const keyOf = s => baseName(s).toUpperCase().replace(/[^A-Z0-9]/g, "");
+/* Lower case letters and digits only, for loose text comparison. */
 const norm = s => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+/* A valid PAN: 5 letters, 4 digits, 1 letter. */
 const PAN_RE = /^[A-Z]{5}\d{4}[A-Z]$/;
+/* Finds "on <taxable value> X <rate> percent" in a voucher narration. */
 const TV_RE = /on\s*(?:rs\.?\s*)?([\d,]+(?:\.\d+)?)\s*(?:\/-)?\s*(?:x|\*|at)\s*(\d+(?:\.\d+)?)\s*(?:%|percent)/gi;
+/* True for TDS payable ledgers (TDS Receivable is left out). */
 const isTds = a => /TDS/.test(String(a)) && !/Receivable/.test(String(a));
+/* True for the debit that pays last month's TDS. */
 const isPay = r => /tds\s+payment/i.test(r);
+/* Rounds half up like Excel ROUND, with a tiny nudge against floating point error. */
 const rnd = x => Math.sign(x) * Math.round(Math.abs(x) + 1e-7);
 const r2 = x => Math.round(x * 100) / 100;
+/* Month names used in labels and file names. */
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+/* Any date form (Excel serial, Date, dd-mm-yyyy text, ISO text) to an Excel serial number. */
 function toSerial(v) {
   if (typeof v === "number") return v;
   const s = String(v ?? "").trim(); let m;
@@ -99,13 +122,20 @@ function toSerial(v) {
   if ((m = s.match(/^(\d{1,2})[-/ ]([A-Za-z]{3})[-/ ](\d{4})/))) { const i = MONTHS.findIndex(x => x.slice(0, 3).toLowerCase() === m[2].toLowerCase()); if (i >= 0) return Date.UTC(+m[3], i, +m[1]) / 864e5 + 25569; }
   return null;
 }
+/* Excel serial number to a JavaScript Date (UTC). */
 const serialDate = s => new Date((s - 25569) * 864e5);
+/* Excel serial number to dd-mm-yyyy text. */
 const fmtDate = s => { const d = serialDate(s); return String(d.getUTCDate()).padStart(2, "0") + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + d.getUTCFullYear(); };
+/* Excel serial number to a month key such as 202611. */
 const monthKey = s => { const d = serialDate(s); return d.getUTCFullYear() * 100 + d.getUTCMonth() + 1; };
+/* Month key to a label such as "November 2026". */
 const monthName = k => MONTHS[(k % 100) - 1] + " " + Math.floor(k / 100);
+/* Adds up f(x) over a list. */
 const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+/* Challan nature from the PAN: 4th letter C is Corporate, anything else Other than Corporate. */
 const natureOfPan = pan => String(pan || "")[3] === "C" ? "Corporate" : "Other than Corporate";
 
+/* The Income-tax Act 2025 section codes, labels, old sections and rates. */
 const SEC = {
   "1002": ["1002-392 [192]", "392", "192", "Salary (non government employees)"],
   "1023": ["1023-393(1)-6(i) D(a) [194C]", "393(1) 6(i) D(a)", "194C", "Contractor, Individual or HUF"],
@@ -116,7 +146,9 @@ const SEC = {
   "1027": ["1027-393(1)-6(iii) D(b) [194J(b)]", "393(1) 6(iii) D(b)", "194J(b)", "Professional fees"],
   "1028": ["1028-393(1)-6(iii) D(b) [194J]", "393(1) 6(iii) D(b)", "194J", "Director remuneration"],
 };
+/* Order in which section codes are listed in tables and files. */
 const CODE_ORDER = ["1002", "1023", "1024", "1008", "1009", "1026", "1027", "1028"];
+/* Old section (194C, 194J, 194I, 192) from the TDS ledger name. */
 function sectionOf(acc) {
   const a = String(acc).toLowerCase();
   if (a.includes("salary")) return "192 B";
@@ -125,6 +157,7 @@ function sectionOf(acc) {
   if (a.includes("professional") || a.includes("technical")) return "194 J";
   return null;
 }
+/* New section code from the old section, the rate and the PAN type. */
 function newSection(old, rate, pt) {
   if (old === "192 B") return "1002";
   if (old === "194 C") { let ind = pt === "P" || pt === "H"; if (!pt) ind = rate === 0.01; return ind ? "1023" : "1024"; }
@@ -143,7 +176,9 @@ function codeFromLabel(label, old, rate, pan) {
   if (/194 ?J/.test(o)) return /D\s*\(?a\)?/i.test(s) ? "1026" : rate === 0.02 ? "1026" : "1027";
   return "";
 }
+/* All (taxable value, rate) pairs found in a narration. */
 function parseTv(remark) { const out = []; for (const m of String(remark).matchAll(TV_RE)) out.push([+m[1].replace(/,/g, ""), +m[2]]); return out; }
+/* Project for a cost centre: the longest project name the cost centre starts with. */
 function projectOf(cc, projects) {
   const c = norm(String(cc ?? "").replace(SUFFIX, "")); let best = null;
   for (const p of projects) { const k = norm(p); if (k && c.startsWith(k) && (!best || k.length > norm(best).length)) best = p; }
@@ -166,6 +201,7 @@ function glRecords(aoa) {
   const nfc = recs.filter(o => /NFC\s*$/.test(String(o.Account).trim())).length;
   return { recs, entity: nfc > recs.length / 2 ? "Non FC" : "FCRA" };
 }
+/* Builds the month's TDS working from both GL dumps: one row per TDS credit with PAN, code, taxable value, rate, project and points to check. */
 function buildWorking(dumps, master) {
   const sup = new Map(master.suppliers.map(([n, p]) => [keyOf(n), String(p || "").trim().toUpperCase()]));
   const own = new Set(master.projects.filter(p => p[2] && p[1] === "Non FC").map(p => p[0]));
@@ -240,7 +276,9 @@ function buildWorking(dumps, master) {
   const d = serialDate(maxDt || 46000);
   return { rows, payments: [...pg.values()], gl, newSups: [...newSups.values()].sort(), month: MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear(), mk: d.getUTCFullYear() * 100 + d.getUTCMonth() + 1 };
 }
+/* Nature of a working row; salary rows are shown as Salaried. */
 const natureOf = r => r.old === "192 B" ? "Salaried" : natureOfPan(r.pan);
+/* TDS by section code and entity, for the challan summary. */
 function challan(res) {
   const codes = [...new Set(res.rows.map(r => r.code).filter(Boolean))].sort((a, b) => CODE_ORDER.indexOf(a) - CODE_ORDER.indexOf(b));
   return codes.map(c => { const f = sum(res.rows.filter(r => r.code === c && r.entity === "FCRA"), r => r.amt), n = sum(res.rows.filter(r => r.code === c && r.entity === "Non FC"), r => r.amt); return [c, SEC[c][1], SEC[c][2], SEC[c][3], f, n, f + n]; });
@@ -261,6 +299,7 @@ function challanSlots(rows) {
 
 /* ================= xlsx write (new workbook) ================= */
 const xe = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "");
+/* XML for one cell: number, text, date or formula, with a style. */
 function cellXml(ref, c) {
   if (c == null) return ""; if (typeof c !== "object") c = { v: c };
   const s = c.s ? ` s="${c.s}"` : "";
@@ -277,12 +316,14 @@ function cellXml(ref, c) {
   if (typeof v === "boolean") return `<c r="${ref}"${s} t="b"><v>${v ? 1 : 0}</v></c>`;
   return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
 }
+/* XML for one worksheet from its rows, column widths and frozen header. */
 function sheetXml(sh) {
   const rows = sh.rows.map((r, i) => r ? `<row r="${i + 1}">${r.map((c, j) => cellXml(colL(j) + (i + 1), c)).join("")}</row>` : "").join("");
   const cols = sh.widths ? `<cols>${sh.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>` : "";
   const pane = sh.freeze ? `<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>` : "";
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rows}</sheetData>${sh.filter ? `<autoFilter ref="${sh.filter}"/>` : ""}</worksheet>`;
 }
+/* Packs worksheets into a complete .xlsx (styles, workbook, relationships). */
 function xlsxFile(sheets) {
   const NS = "http://schemas.openxmlformats.org/";
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0;(#,##0);-"/><numFmt numFmtId="165" formatCode="dd-mm-yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="9" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
@@ -298,6 +339,7 @@ function xlsxFile(sheets) {
   ]);
 }
 
+/* The monthly working workbook: detail, challan summary, summary, project summary, GL reconciliation, exceptions. */
 function makeWorkbook(res) {
   const R = res.rows, n = R.length, last = n + 1, tot = last + 1, D = "'TDS Detailed Working'!";
   const rg = c => `${D}$${c}$2:$${c}$${last}`;
@@ -366,6 +408,7 @@ function makeWorkbook(res) {
     { name: "Exceptions", rows: x, widths: [10, 8, 22, 42, 12, 90] },
   ]);
 }
+/* The supplier and project master as a workbook, for download or backup. */
 function masterWorkbook(m) {
   const B = v => ({ v, s: 1 });
   return xlsxFile([
@@ -373,6 +416,7 @@ function masterWorkbook(m) {
     { name: "Projects", rows: [["Project", "Entity", "Paid from own bank (Non FC)"].map(B), ...m.projects.map(p => [p[0], p[1], p[2] ? "Yes" : ""])], widths: [32, 10, 26] },
   ]);
 }
+/* Reads the master back from its Suppliers and Projects sheets. */
 function masterFromSheets(sh) {
   const sup = [], pro = [];
   for (const r of (sh.Suppliers || []).slice(1)) if (r[0]) sup.push([String(r[0]).trim(), String(r[1] ?? "").trim().toUpperCase()]);
@@ -414,6 +458,7 @@ async function workingFromBook(book) {
   }
   return rows;
 }
+/* Reads last quarter's Saral file: deductor details and the deductee master. */
 async function prevReturnFromBook(book) {
   if (!book.sheets.DedMaster || !book.sheets.Deduction || !book.sheets.Challan) throw new Error("This is not a Saral TDS return file (DedMaster, Deduction and Challan sheets are needed)");
   const dm = await book.aoa("DedMaster"), dt = await book.aoa("Deductor");
@@ -422,7 +467,9 @@ async function prevReturnFromBook(book) {
   const kv = {}; for (const r of dt || []) if (r && r[0] && !(String(r[0]) in kv)) kv[String(r[0]).trim()] = r[1];
   return { ded, deductor: { name: kv.Name, tan: kv.TAN, pan: kv.PAN, quarter: kv.Quarter, year: kv["Tax Year"], person: dt ? (dt.find(r => r && r[0] === "Name" && r[1] !== kv.Name) || [])[1] : "" } };
 }
+/* Quarter number (1 to 4) of a month key, April to March year. */
 const quarterOf = mk => { const m = mk % 100; return m >= 4 && m <= 6 ? 1 : m >= 7 && m <= 9 ? 2 : m >= 10 && m <= 12 ? 3 : 4; };
+/* Tax year label such as 2026-27 for a month key. */
 const taxYearOf = mk => { const y = Math.floor(mk / 100), m = mk % 100; const s = m >= 4 ? y : y - 1; return `${s}-${String(s + 1).slice(2)}`; };
 /* subset of row indexes whose tax adds to target exactly */
 function subsetSum(items, target) {
@@ -435,6 +482,7 @@ function subsetSum(items, target) {
 }
 /* slot key for a month */
 const slotKey = (mk, entity, nature) => `${mk}|${entity}|${nature}`;
+/* Challan slots for the return: non-salary TDS by month, entity and nature. */
 function returnSlots(rows) {
   const m = new Map();
   for (const r of rows) {
@@ -448,6 +496,7 @@ function returnSlots(rows) {
 }
 /* challans: [{key (slot key) or extra:{mk,entity,nature,code,amount}, no, date (serial), bsr, total}] */
 const REMARKS = { A: "A-Lower Deduction/No Deduction u/s 395(1)", B: "B-No Deduction u/s 393(6)", T: "T-Transporter with Valid PAN (0%)", Y: "Y-Amount Paid/Credited is Under Threshold", Z: "Z-No Deduction/Lower Deduction u/s 400(1)" };
+/* Builds the Form 140 data: deduction records linked to challans, new deductees, issues to fix and control totals. */
 function buildReturn(monthRows, prev, challans, master, extraRows) {
   const issues = [], rows = [];
   const panMaster = new Map((master ? master.suppliers : []).map(([n, p]) => [keyOf(n), p]));
@@ -531,7 +580,9 @@ function buildReturn(monthRows, prev, challans, master, extraRows) {
 
 /* write the Saral TDS file by filling last quarter's file */
 function rowXml(r, cells, ht) { return `<row r="${r}"${ht || ""}>${cells.join("")}</row>`; }
+/* Cell styles used on a given row of the template, so new rows match it. */
 function tplStyles(xml, row) { const m = xml.match(new RegExp(`<row r="${row}"[^>]*>([\\s\\S]*?)</row>`)); const st = {}; if (m) for (const c of m[1].matchAll(/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>)/g)) { const a = attrs(c[2]); if (a.s) st[c[1]] = a.s; } return st; }
+/* XML for one cell in the Saral template, keeping the template's style. */
 function cell(ref, v, s, kind) {
   const sa = s ? ` s="${s}"` : "";
   if (v == null || v === "") return `<c r="${ref}"${sa}/>`;
@@ -539,6 +590,7 @@ function cell(ref, v, s, kind) {
   if (typeof v === "number") return `<c r="${ref}"${sa}><v>${v}</v></c>`;
   return `<c r="${ref}"${sa} t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
 }
+/* Replaces every row from a given row down with new rows. */
 function replaceRowsFrom(xml, firstRow, newRowsXml, lastCol) {
   const head = xml.slice(0, xml.indexOf("<sheetData") ); const sdStart = xml.indexOf("<sheetData"); const sdOpenEnd = xml.indexOf(">", sdStart) + 1;
   const sdEnd = xml.indexOf("</sheetData>"); const body = sdEnd > 0 ? xml.slice(sdOpenEnd, sdEnd) : "";
@@ -548,7 +600,9 @@ function replaceRowsFrom(xml, firstRow, newRowsXml, lastCol) {
   out = out.replace(/<dimension ref="[^"]*"\/>/, `<dimension ref="A1:${lastCol}${Math.max(lastRow, firstRow - 1)}"/>`);
   return { xml: out, lastRow };
 }
+/* Column pairs (section, amount) on the Saral Challan sheet. */
 const DETAIL_COLS = [["K", "L"], ["P", "Q"], ["T", "U"], ["X", "Y"], ["AJ", "AK"], ["AN", "AO"], ["AR", "AS"], ["AV", "AW"], ["AZ", "BA"], ["BD", "BE"], ["BH", "BI"], ["BL", "BM"], ["BP", "BQ"], ["BT", "BU"], ["BX", "BY"], ["CB", "CC"], ["CF", "CG"], ["CJ", "CK"], ["CN", "CO"], ["CR", "CS"]];
+/* Fills last quarter's Saral file in place with this quarter's deductions, challans and deductees. */
 async function writeReturn(tplBuf, ret) {
   const book = await readBook(tplBuf); const z = book.z;
   const path = n => book.sheets[n].path; const xmlOf = async n => z.text(path(n));
@@ -624,6 +678,7 @@ function returnReviewWorkbook(ret) {
 const digits = s => String(s ?? "").replace(/\D/g, "");
 /* parse a pasted or typed list of deposited challans: one per line,
    fields in order challan number, date, BSR code, amount; split by tab, comma or 2+ spaces */
+/* Reads a pasted list of deposited challans: number, date, BSR, amount per line. */
 function parseDeposited(text) {
   const out = [];
   for (const raw of String(text ?? "").split(/\r?\n/)) {
@@ -663,14 +718,20 @@ function reconcileChallans(used, deposited) {
    outside library and pulls out the challan number, date, BSR code, total amount, deductor
    TAN, nature (from the Major Head) and the section wise amounts. The receipt uses Type0
    fonts, so each glyph code is turned back into text through the font's ToUnicode map. */
+/* Unpacks a zlib (FlateDecode) PDF stream. */
 async function inflateZlib(bytes) {
   try { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()); }
   catch (e) { try { return await inflate(bytes.subarray(2)); } catch (e2) { return null; } }
 }
+/* Bytes to a string with one character per byte. */
 function latin1(u) { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return s; }
+/* A one character per byte string back to bytes. */
 function bytesOf(s) { const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i) & 255; return a; }
+/* The raw bytes between stream and endstream in a PDF object. */
 function pdfStreamBytes(body) { const m = /stream\r?\n/.exec(body); if (!m) return null; let d = body.slice(m.index + m[0].length); d = d.replace(/\r?\nendstream[\s\S]*$/, ""); return bytesOf(d); }
+/* Hex groups of four (UTF-16) to text. */
 function hexToStr(h) { let s = ""; for (let i = 0; i < h.length; i += 4) s += String.fromCharCode(parseInt(h.substr(i, 4), 16)); return s; }
+/* Reads a font's ToUnicode map: glyph code to text. */
 function parseToUnicode(cmap) {
   const map = {}; let m;
   const bc = /beginbfchar([\s\S]*?)endbfchar/g;
@@ -686,6 +747,7 @@ function parseToUnicode(cmap) {
   }
   return map;
 }
+/* Plain text of a PDF: decodes every text run through its font's ToUnicode map. */
 async function pdfText(bytes) {
   const s = latin1(bytes), objs = {}; let m;
   const or = /(\d+)\s+0\s+obj([\s\S]*?)endobj/g;
@@ -718,7 +780,9 @@ async function pdfText(bytes) {
   }
   return out;
 }
+/* Month abbreviations used in challan dates such as 04-Dec-2026. */
 const CH_MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+/* A challan date to yyyy-mm-dd. */
 function challanDateIso(s) {
   let m = /(\d{1,2})[-/\s]+([A-Za-z]{3,})[-/\s]+(\d{4})/.exec(s);
   if (m) { const mo = CH_MONTHS[m[2].slice(0, 3).toLowerCase()]; if (mo) return `${m[3]}-${String(mo).padStart(2, "0")}-${m[1].padStart(2, "0")}`; }
@@ -726,6 +790,7 @@ function challanDateIso(s) {
   if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
   return "";
 }
+/* Pulls the challan number, BSR, date, amount, TAN, nature and section amounts out of receipt text. */
 function parseChallanText(text) {
   const t = String(text || "").replace(/₹/g, " ").replace(/\s+/g, " ");
   const pick = re => { const m = re.exec(t); return m ? m[1].trim() : ""; };
@@ -744,6 +809,7 @@ function parseChallanText(text) {
   const total = +totalRaw.replace(/,/g, "") || 0, salary = sections["1002"] || 0;
   return { tan, no, bsr, dateIso: challanDateIso(dateRaw), total, nonSalaryTotal: total - salary, nature, sections, ok: !!(no && total) };
 }
+/* Reads one challan receipt PDF into its details. */
 async function readChallanPdf(bytes) { return parseChallanText(await pdfText(bytes)); }
 /* pick the one slot a parsed challan belongs to: same nature, and the slot's TDS equal to
    the challan's non-salary amount. Returns the slot or null if none or more than one. */
