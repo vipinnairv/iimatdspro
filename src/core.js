@@ -261,7 +261,7 @@ function glRecords(aoa) {
   return { recs, entity: nfc > recs.length / 2 ? "Non FC" : "FCRA" };
 }
 /* Builds the month's TDS working from both GL dumps: one row per TDS credit with PAN, code, taxable value, rate, project and points to check. */
-function buildWorking(dumps, master) {
+function buildWorking(dumps, master, revChoices) {
   const sup = supplierIndex(master.suppliers);
   const own = new Set(master.projects.filter(p => p[2] && p[1] === "Non FC").map(p => p[0]));
   const rows = [], payRaw = [], gl = [], newSups = new Map(); let maxDt = 0;
@@ -323,7 +323,7 @@ function buildWorking(dumps, master) {
     }
     for (const [acc, [c, d]] of accT) gl.push({ entity, acc, old: sectionOf(acc), cr: c, rev: d });
   }
-  const reversals = netReversals(rows);
+  const reversals = netReversals(rows, revChoices);
   const byInv = new Map(), byAmt = new Map();
   rows.forEach((r, i) => {
     if (r.old === "192 B" || r.amt < 0) return;
@@ -473,7 +473,7 @@ function makeWorkbook(res) {
   else rv.push(["No reversal entries were netted this month."]);
   const left = R.map((r, k) => [r, k]).filter(([r]) => r.amt < 0 && r.old !== "192 B");
   rv.push(null, null, [B("Reversal entries not netted (net these by hand before the quarterly return)")], ["Row in Working", "Entity", "Voucher No", "Date", "Supplier", "Section Code", "Amount", "Point to check"].map(B));
-  if (left.length) left.forEach(([r, k]) => rv.push([k + 2, r.entity, r.vno, { v: r.dt, s: 4 }, r.sup, r.code, N(r.amt), r.flags.filter(f => /everse/.test(f)).join("; ")]));
+  if (left.length) left.forEach(([r, k]) => rv.push([k + 2, r.entity, r.vno, { v: r.dt, s: 4 }, r.sup, r.code, N(r.amt), r.flags.filter(f => /evers/i.test(f)).join("; ")]));
   else rv.push(["None"]);
   rv.push(null, ["The original line in TDS Detailed Working shows the TDS after netting. The reversal line stays there at nil TDS, so the GL Reconciliation still ties. TDS after is a formula: TDS before less Amount Reversed."]);
   return xlsxFile([
@@ -595,17 +595,31 @@ function refersTo(narr, vno) {
   const m = v.match(/^([A-Z]+)\b.*?-(\d+)$/); if (!m) return false;
   return new RegExp(`\\b${m[1]}[-\\s/:.A-Z0-9]*?[-\\s/:.#]0*${m[2]}\\b`).test(n.replace(/\bNO\.?\s*/g, ""));
 }
-function netReversals(rows) {
+/* Key of a reversal for the user's confirmed choice: voucher and old section. */
+const revKey = r => `${r.vno}|${r.old || r.code}`;
+/* choices: { revKey: voucher to net into, or "none" to keep the reversal as it is }
+   chosen on the TDS Monthly Working page. A choice overrides the automatic match. */
+function netReversals(rows, choices) {
   const done = [];
   for (const rv of rows) {
     if (!(rv.amt < 0) || rv.code === "1002" || rv.old === "192 B") continue;
     const need = -rv.amt, sameGrp = c => c !== rv && c.amt >= need && c.entity === rv.entity && (c.old && rv.old ? c.old === rv.old : c.code === rv.code) && c.code !== "1002";
     const pool = rows.filter(sameGrp);
+    /* list the possible deductions for the page's dropdown, before any netting */
+    rv.revCands = pool.map(c => ({ vno: c.vno, sup: baseName(c.sup), amt: c.amt, dt: c.dt }));
+    rv.revKey = revKey(rv);
+    const ch = choices && choices[rv.revKey];
     const pick = list => list.length === 1 ? list[0] : null;
     const latest = list => list.filter(c => !(c.dt > rv.dt)).sort((a, b) => b.dt - a.dt)[0] || null;
     let hit = null, how = "";
-    const byRef = pool.filter(c => refersTo(rv.narr, c.vno));
-    if (byRef.length) { hit = pick(byRef); how = "voucher named in the narration"; }
+    if (ch === "none") {
+      rv.flags = (rv.flags || []).filter(f => !/^Reversal entry/.test(f));
+      rv.flags.push("Reversal entry kept as it is, by your choice. Net it by hand before the quarterly return");
+      continue;
+    }
+    if (ch) { hit = pool.find(c => c.vno === ch) || null; how = "your confirmation"; }
+    const byRef = hit ? [] : pool.filter(c => refersTo(rv.narr, c.vno));
+    if (!hit && byRef.length) { hit = pick(byRef); how = "voucher named in the narration"; }
     if (!hit && !byRef.length && rv.sup) {
       const k = keyOf(rv.sup), same = pool.filter(c => keyOf(c.sup) === k);
       hit = pick(same.filter(c => c.amt === need)) || pick(same); how = "same supplier";
@@ -615,7 +629,7 @@ function netReversals(rows) {
     if (!hit) {
       const opts = (byRef.length ? byRef : pool).slice(0, 6).map(c => `${c.vno} ${baseName(c.sup)} Rs ${c.amt}`).join("; ");
       rv.flags = (rv.flags || []).filter(f => !/^Reversal entry/.test(f));
-      rv.flags.push(`Reversal entry could not be matched to one deduction${opts ? ". Possible: " + opts : ""}. Net it by hand before the quarterly return`);
+      rv.flags.push(`${ch ? "The deduction you chose is no longer in the list. " : ""}Reversal entry could not be matched to one deduction${opts ? ". Possible: " + opts : ""}. Net it by hand before the quarterly return`);
       continue;
     }
     const before = { amt: hit.amt, tv: hit.tv };
@@ -625,7 +639,7 @@ function netReversals(rows) {
     rv.flags = (rv.flags || []).filter(f => !/^Reversal entry/.test(f));
     rv.flags.push(`Reversal netted into ${hit.vno} (${baseName(hit.sup)}), matched by ${how}`);
     if (!rv.sup) rv.sup = hit.sup; if (!rv.pan) rv.pan = hit.pan;
-    rv.revOf = hit.vno; rv.amt = 0; rv.tv = 0;
+    rv.revOf = hit.vno; rv.revHow = how; rv.revNeed = need; rv.amt = 0; rv.tv = 0;
     done.push({ from: rv.vno, to: hit.vno, sup: baseName(hit.sup), amt: need, how, rv, orig: hit, before, revTv: before.tv - hit.tv });
   }
   return done;
