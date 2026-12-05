@@ -40,7 +40,7 @@ Form 138 (salary) is not built here, because it needs employee wise payroll data
 
 ## Using the app
 
-The app runs in two places. In Claude it is hosted privately and shared only with named people, with a shared supplier master and the quarter's challan details saved for the whole team. On GitHub Pages at https://vipinnairv.github.io/iimatdspro/ it runs standalone: the master, PAN conflicts and challan details are kept in that browser on that device only. Either way files are read inside the browser and never uploaded.
+The app runs in two places. On GitHub Pages at https://vipinnairv.github.io/iimatdspro/ it runs standalone: the master, PAN conflicts and challan details are kept in that browser on that device only. Either way files are read inside the browser and never uploaded.
 
 First time: open Data Management and use Import master with data/TDS_Master.xlsx.
 
@@ -51,5 +51,4 @@ Each quarter: TDS Returns, drop last quarter's final Saral file and the three mo
 ## Keeping it private
 
 * The repository stays private. GitHub Pages is turned on on purpose, served from the docs folder on main, so the app opens at a public link. Pages must stay on the docs folder, never the repo root: docs holds only the built app, so the rest of the repo is not public. The app code on that page can be read by anyone who has the link; the owner accepts this. No supplier data is on it: the master is gitignored, so it is not in the repo, and the app reads files only in the browser.
-* Share the Claude artifact only with the people at CIIE Initiatives who prepare TDS.
 * data/TDS_Master.xlsx holds supplier PANs. It is kept out of git and must not be copied outside CIIE Initiatives. On the GitHub Pages copy, import it on your own device; it stays in that browser.
