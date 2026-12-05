@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TDS Desk</title>
+<meta name="author" content="Vipin Nair">
+<meta name="copyright" content="(c) 2026 Vipin Nair. All rights reserved.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='1' y='1' width='30' height='30' rx='6' fill='%23ffffff' stroke='%23e2d8cc'/><text x='16' y='16' font-family='Calibri,Arial,sans-serif' font-size='12' font-weight='700' text-anchor='middle' fill='%23c05407'>TDS</text><rect x='8' y='20' width='16' height='2.6' rx='1.3' fill='%23138808'/></svg>">
+<style>
+/* VOICE: MiyeeBooks accounting desk, calm and exact, for a finance team
+   IDEA: a TDS register book with a challan counterfoil for each payment
+   PICTURE: saffron top bar, then the working itself: stat cards, challan stubs, review tables
+   COLOUR and TYPE: MiyeeBooks saffron #c05407, India green #138808, warm paper ground; Calibri
+   LAYOUT: top bar, tab menu, page head with actions, cards in a 1240px column */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f7f4f0,#15120f);--surface:light-dark(#ffffff,#211c17);--surface-2:light-dark(#faf6f1,#2a231c);
+  --ink:light-dark(#1a2733,#e4ebf3);--ink-2:light-dark(#3c4c5b,#aebdcc);--ink-3:light-dark(#6b7b8a,#8b9cad);
+  --line:light-dark(#ece5dc,#3a3027);--line-2:light-dark(#ddd2c4,#4a3d31);
+  --primary:light-dark(#c05407,#f08a3c);--primary-2:light-dark(#a9470a,#f5a060);--primary-soft:light-dark(#fff0e2,#3a2412);
+  --accent:light-dark(#138808,#4fbf4a);--accent-soft:light-dark(#e7f4e4,#16301a);
+  --danger:light-dark(#d93a3f,#ef6a6e);--danger-soft:light-dark(#fdeced,#3a181a);--warning:light-dark(#b45f00,#e0983a);--warning-soft:light-dark(#fff4e0,#3a2a12);
+  --info:light-dark(#5b53d8,#8b84ec);--info-soft:light-dark(#ecebfb,#1e1c3a);--teal:light-dark(#0a8f8f,#33bcbc);--teal-soft:light-dark(#e2f6f6,#123030);
+  --r:10px;--shadow-sm:0 1px 2px rgba(26,39,51,.06),0 1px 3px rgba(26,39,51,.05)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 Calibri,"Segoe UI",Candara,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+.hide{display:none!important}.muted{color:var(--ink-3)}.sm{font-size:12.5px}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--ink-3);font-weight:700;background:var(--surface-2);white-space:nowrap}
+tfoot td{font-weight:700;border-bottom:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--ink-3)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.topbar{background:linear-gradient(90deg,#a9470a 0%,#c05407 55%,#c85a08 100%);color:#fff8f0;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;padding:8px 20px;flex-wrap:wrap}
+:root[data-theme=dark] .topbar{background:linear-gradient(90deg,#3a1d08,#5a2c0c)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .topbar{background:linear-gradient(90deg,#3a1d08,#5a2c0c)}}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:34px;height:34px;flex:none}
+.brand-mark{font-family:Calibri,"Segoe UI",sans-serif;font-weight:700;font-size:22px;letter-spacing:-.3px;color:#fff;white-space:nowrap;line-height:1}
+.brand-mark .dot{color:#ffd166}
+@media (max-width:600px){.brand-tag{display:none}}
+.brand-tag{font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:#ffe2c4;border-left:1px solid rgba(255,255,255,.3);padding:4px 0 4px 12px;white-space:nowrap}
+.tb-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tb-pill{height:30px;display:inline-flex;align-items:center;padding:0 12px;border-radius:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);font-size:12px;font-weight:600;white-space:nowrap}
+.tb-pill.ok::before{content:"";width:8px;height:8px;border-radius:50%;background:#7ee2a8;margin-right:7px}
+.tb-pill.local::before{content:"";width:8px;height:8px;border-radius:50%;background:#ffd166;margin-right:7px}
+.hmenu{display:flex;flex-wrap:wrap;gap:2px;background:var(--surface);border-bottom:1px solid var(--line);padding:0 14px;position:sticky;top:0;z-index:20}
+.hmenu button{background:none;border:0;border-bottom:2px solid transparent;color:var(--ink-2);font-size:13.5px;font-weight:600;padding:12px 14px;cursor:pointer;min-height:44px}
+.hmenu button:hover{color:var(--ink);background:var(--surface-2)}
+.hmenu button[aria-current=page]{color:var(--primary);border-bottom-color:var(--primary)}
+.hmenu{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.hmenu button{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;flex:none}
+.hmenu svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (max-width:600px){.hmenu button{padding:12px 10px;font-size:13px}}
+.hmenu button:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+</style>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb066"/><stop offset=".6" stop-color="#e06a12"/><stop offset="1" stop-color="#8a3a05"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lg)" stroke="rgba(255,255,255,.45)"/><text x="31" y="43" font-family="Georgia,serif" font-size="28" font-weight="700" fill="#fff" text-anchor="middle">TDS</text><circle cx="52" cy="12" r="7" fill="#fff"/><circle cx="52" cy="12" r="5" fill="#138808"/></svg>
+    <span class="brand-mark">TDS<span class="dot">.</span>Desk</span>
+    <span class="brand-tag">Made for CIIE Initiatives by Miyee Tech Labs</span>
+  </div>
+  <div class="tb-right">
+    <span class="tb-pill local" id="tbSync">Master loading</span>
+  </div>
+</header>
+<nav class="hmenu" id="menu" aria-label="Sections">
+  <button type="button" data-p="month" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>TDS Monthly Working</button>
+  <button type="button" data-p="ret"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>TDS Returns</button>
+  <button type="button" data-p="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5"/></svg>Guide</button>
+  <button type="button" data-p="data"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg>Data Management</button>
+  <button type="button" data-p="license"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 7.7-7 9-4-1.3-7-4.6-7-9V6z"/></svg>License</button>
+</nav>
+
+<style>
+.main{max-width:1240px;margin:0 auto;padding:22px max(3vw,14px) 10px}
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.page-title{font-size:clamp(24px,3vw,30px);font-weight:700;letter-spacing:-.4px}
+.page-sub{color:var(--ink-3);font-size:13px;margin-top:3px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 15px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--ink-3);color:var(--ink)}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-2);color:#fff}
+.btn-accent{background:var(--accent);border-color:var(--accent);color:#fff}.btn-accent:hover{color:#fff;filter:brightness(.95)}
+.btn-sm{min-height:32px;padding:0 10px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm);margin-bottom:18px}
+.card-head{padding:13px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.card-title{font-size:17px;font-weight:700}
+.card-body{padding:16px 18px}
+.step{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--primary-soft);color:var(--primary);font-weight:700;font-size:12px;align-items:center;justify-content:center;margin-right:8px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.stat{border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;position:relative;overflow:hidden;box-shadow:var(--shadow-sm);--sc:var(--primary);--scs:var(--primary-soft);background:linear-gradient(180deg,var(--scs) 0%,var(--surface) 62%)}
+.stat::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--sc)}
+.stat span{display:block;font-size:12px;color:var(--ink-3);font-weight:600}
+.stat strong{display:block;font-size:clamp(20px,2.3vw,25px);font-weight:700;white-space:nowrap;margin-top:2px}
+.stat small{color:var(--ink-3);font-size:11.5px}
+.st-g{--sc:var(--accent);--scs:var(--accent-soft)}.st-i{--sc:var(--info);--scs:var(--info-soft)}.st-t{--sc:var(--teal);--scs:var(--teal-soft)}.st-d{--sc:var(--danger);--scs:var(--danger-soft)}
+.drop{border:2px dashed var(--line-2);border-radius:var(--r);background:var(--surface-2);min-height:120px;display:grid;place-items:center;text-align:center;padding:18px;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--primary);background:var(--primary-soft)}
+.drop b{display:block;font-size:16px;color:var(--ink)}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;flex-direction:column;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:12.5px;border-left:4px solid var(--line-2)}
+.chip.ok{border-left-color:var(--accent)}.chip.bad{border-left-color:var(--danger)}
+.pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.p-stop{background:var(--danger-soft);color:var(--danger)}.p-warn{background:var(--warning-soft);color:var(--warning)}.p-ok{background:var(--accent-soft);color:var(--accent)}.p-new{background:var(--info-soft);color:var(--info)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line-2);background:var(--surface);border-radius:999px;padding:6px 14px;min-height:34px;font-weight:600;font-size:12.5px;cursor:pointer;color:var(--ink-2)}
+.tabs button[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:#fff}
+.in{width:100%;min-height:36px;padding:6px 9px;border:1px solid var(--line-2);border-radius:7px;background:var(--surface);font-size:14px}
+input.in[type=date]{min-width:136px}
+.in.err{border-color:var(--danger);background:var(--danger-soft)}
+.note{padding:11px 14px;border-radius:var(--r);font-size:13px;margin-bottom:14px}
+.note-a{background:var(--warning-soft);color:var(--warning);border:1px solid color-mix(in srgb,var(--warning) 30%,transparent)}
+.note-g{background:var(--accent-soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+.list{max-height:460px;overflow:auto}
+.warnbox{margin-top:12px;padding:10px 14px;border:1px solid #e8b27a;border-left:4px solid var(--primary);background:#fff6ec;border-radius:8px;font-size:13px;line-height:1.5}
+.credit{max-width:1240px;margin:8px auto 0;padding:16px max(3vw,14px) 28px;border-top:1px solid var(--line);color:var(--ink-3);font-size:12px;display:flex;flex-direction:column;gap:6px}
+.credit b{color:var(--ink-2)}
+.credit a{color:var(--primary);text-decoration:none;font-weight:600}.credit a:hover{text-decoration:underline}
+.btn-danger{background:var(--danger);border-color:var(--danger);color:#fff}.btn-danger:hover{color:#fff;filter:brightness(.95)}
+.dlg{border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;max-width:440px;width:calc(100% - 32px);background:var(--surface);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.dlg::backdrop{background:rgba(20,15,10,.45)}
+.st-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.st-row:last-child{border-bottom:0}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.toc a{border:1px solid var(--line-2);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:600;color:var(--ink-2);text-decoration:none}
+.toc a:hover{border-color:var(--primary);color:var(--primary)}
+.steps{margin:0;padding-left:20px;display:grid;gap:8px}.steps li::marker{color:var(--primary);font-weight:700}
+.gsec{scroll-margin-top:60px}
+.lic h3{font-size:15px;margin:16px 0 6px}.lic p,.lic li{font-size:13.5px}.lic ol{padding-left:20px}
+</style>
+<main class="main">
+
+<!-- ================= MONTHLY ================= -->
+<section id="p-month">
+  <div class="page-head">
+    <div><h1 class="page-title">Monthly TDS working</h1><p class="page-sub">From the ERPNext GL dumps of FCRA and Non FCRA. Files are read in your browser and never uploaded.</p></div>
+    <div class="actions"><button class="btn btn-primary" id="mDl" type="button" disabled>Download working (.xlsx)</button></div>
+  </div>
+  <div class="card"><div class="card-body">
+    <label class="drop" id="mDrop" for="mPick"><span><b>Drop the FCRA and Non FCRA GL dumps here</b><span class="muted sm">or click to choose. Both files at once, in any order.</span></span></label>
+    <input type="file" id="mPick" accept=".xlsx" multiple class="hide">
+    <div class="files" id="mFiles"></div>
+  </div></div>
+  <div id="mOut" class="hide">
+    <div class="stat-grid" id="mStats"></div>
+    <p class="muted sm" id="mMsg"></p>
+    <div class="card hide" id="mPanBox" style="border-left:4px solid var(--primary)">
+      <div class="card-head"><h2 class="card-title">New suppliers need a PAN</h2><span class="muted sm">Saved to the master, then the working is rebuilt</span></div>
+      <div class="card-body"><div id="mPanRows"></div><p style="margin-top:12px"><button class="btn btn-primary" id="mPanSave" type="button">Save PAN and rebuild</button> <span class="muted sm" id="mPanMsg"></span></p></div>
+    </div>
+    <div class="two">
+      <div class="card"><div class="card-head"><h2 class="card-title">TDS by payment code</h2><span class="muted sm">for the challan</span></div><div class="scroll"><table id="mCode"></table></div></div>
+      <div class="card"><div class="card-head"><h2 class="card-title">Challans to pay</h2><span class="muted sm">one per entity and nature</span></div><div class="scroll"><table id="mSlots" class="stack"></table></div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2 class="card-title">Review</h2><div class="tabs" id="mTabs"><button type="button" data-v="x" aria-pressed="true">Points to check</button><button type="button" data-v="l" aria-pressed="false">All TDS lines</button><button type="button" data-v="g" aria-pressed="false">GL reconciliation</button></div></div>
+      <div class="scroll list" id="mView"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RETURN ================= -->
+<section id="p-ret" class="hide">
+  <div class="page-head">
+    <div><h1 class="page-title">Quarterly return, Form 140</h1><p class="page-sub">Builds the Saral TDS import file (Deductor, DedMaster, Deduction and Challan sheets) from the quarter's three monthly workings.</p></div>
+    <div class="actions"><button class="btn" id="rDlRev" type="button" disabled>Review workbook</button><button class="btn btn-primary" id="rDl" type="button" disabled>Download Saral file</button></div>
+  </div>
+  <div class="two">
+    <div class="card"><div class="card-head"><h2 class="card-title"><span class="step">1</span>Last quarter's Saral file</h2></div><div class="card-body">
+      <label class="drop" id="rDrop1" for="rPick1"><span><b>Drop last quarter's return file</b><span class="muted sm">For Q3, the final Q2 file. Its deductor details and deductee master carry forward.</span></span></label>
+      <input type="file" id="rPick1" accept=".xlsx" class="hide"><div class="files" id="rFiles1"></div>
+    </div></div>
+    <div class="card"><div class="card-head"><h2 class="card-title"><span class="step">2</span>Monthly TDS workings</h2></div><div class="card-body">
+      <label class="drop" id="rDrop2" for="rPick2"><span><b>Drop the three monthly workings</b><span class="muted sm">Files downloaded from this app, or your earlier TDS Working files.</span></span></label>
+      <input type="file" id="rPick2" accept=".xlsx" multiple class="hide"><div class="files" id="rFiles2"></div><div id="rPanWarn"></div>
+    </div></div>
+  </div>
+  <div class="card"><div class="card-head"><h2 class="card-title"><span class="step">3</span>Challans paid</h2><span class="muted sm" id="rChMsg">Load the monthly workings to see the challans needed</span></div>
+    <div class="card-body" style="padding-bottom:0">
+      <label class="drop" id="rChDrop" for="rChPick" style="min-height:84px"><span><b>Drop the challan receipt PDFs here to fill these in</b><span class="muted sm">The Income Tax challan receipts you download after paying. Each one fills its month, entity and nature below. Read in your browser, nothing is uploaded.</span></span></label>
+      <input type="file" id="rChPick" accept=".pdf" multiple class="hide">
+      <div id="rChPdfOut" class="sm" style="margin-top:8px"></div>
+    </div>
+    <div class="scroll"><table id="rCh" class="stack"></table></div>
+    <div class="card-body" style="border-top:1px solid var(--line)">
+      <h3 style="font-size:15px;margin-bottom:6px">Older challans used against this quarter</h3>
+      <p class="muted sm" style="margin-bottom:8px">For example an unconsumed March challan. Enter the part used; the app links deductions of that code to it and splits one deduction if needed.</p>
+      <div class="scroll"><table id="rOld" class="stack"></table></div>
+      <p style="margin-top:10px"><button class="btn btn-sm" id="rOldAdd" type="button">Add older challan</button></p>
+    </div>
+  </div>
+  <div class="card"><div class="card-head"><h2 class="card-title"><span class="step">4</span>Nil or lower deduction entries</h2><span class="muted sm">Payments reported without TDS, for example under a section 395 certificate</span></div>
+    <div class="scroll"><table id="rNil" class="stack"></table></div>
+    <div class="card-body"><button class="btn btn-sm" id="rNilAdd" type="button">Add entry</button> <span class="muted sm" id="rSaveMsg"></span></div>
+  </div>
+  <div class="card" id="rReview"><div class="card-head"><h2 class="card-title"><span class="step">5</span>Review and control totals</h2><span class="muted sm" id="rQ"></span></div>
+    <div class="card-body"><div class="stat-grid" id="rStats" style="margin-bottom:12px"></div><div id="rIssues"></div><p class="muted sm" id="rDlMsg"></p></div>
+  </div>
+  <div class="card" id="rRecon"><div class="card-head"><h2 class="card-title"><span class="step">6</span>Challan reconciliation</h2><span class="muted sm">Optional. Check the return's challans against the list actually deposited</span></div>
+    <div class="card-body">
+      <p class="muted sm" style="margin-top:0">Paste or type the deposited challans, one per line: challan number, date, BSR code, amount. You can paste straight from Excel or a bank or portal statement. Columns may be separated by tabs, commas or wider spacing. Nothing here changes the return; it only flags a challan that is missing or does not match.</p>
+      <textarea class="in" id="rReconIn" rows="5" spellcheck="false" style="font-family:Consolas,'Courier New',monospace;white-space:pre;resize:vertical" placeholder="90001&#9;07-11-2026&#9;0001234&#9;25000&#10;90002&#9;07-11-2026&#9;0001234&#9;12000"></textarea>
+      <div id="rReconOut" style="margin-top:12px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DATA MANAGEMENT =================
+     Saved browser data, the reset, and the supplier and project masters. -->
+<section id="p-data" class="hide">
+  <div class="page-head">
+    <div><h1 class="page-title">Data Management</h1><p class="page-sub">What this browser keeps for you, the supplier PAN master and the project list.</p></div>
+  </div>
+  <div class="two">
+    <div class="card"><div class="card-head"><h2 class="card-title">Saved in this browser</h2><span class="muted sm" id="stWhere"></span></div><div class="card-body">
+      <p class="muted sm" style="margin-top:0">Your files and entries are saved as you work, so a refresh or an accidental close brings you back to where you were. Everything stays on this device; nothing is uploaded.</p>
+      <div id="stList"></div>
+    </div></div>
+    <div class="card" style="border-top:4px solid var(--danger)"><div class="card-head"><h2 class="card-title">Reset all data</h2></div><div class="card-body">
+      <p class="sm" style="margin-top:0">Clears everything this app has saved in this browser: the loaded GL dumps, monthly workings and last quarter's return file, the challan details, nil entries and reconciliation list, the PAN conflicts and the master kept in this browser. Use it when you hand over the device or want to start clean.</p>
+      <p class="muted sm">Download the master first if you want to keep it. In the shared Claude copy, the team master is not touched.</p>
+      <p style="margin-top:12px"><button class="btn btn-danger" id="resetBtn" type="button">Reset all data</button></p>
+    </div></div>
+  </div>
+  <div class="card"><div class="card-head"><h2 class="card-title">Data and privacy</h2></div><div class="card-body sm">
+    <p style="margin-top:0">TDS Desk is DPDP Act compliant by design. Every file you load is read inside your own browser and nothing is uploaded. The supplier master and the details you enter are kept in this browser, on this device only. Because no personal or supplier data is sent anywhere, the app meets the Digital Personal Data Protection Act, 2023.</p>
+    <p style="margin-bottom:0">The data lives in browser storage, so clearing the browser cache or site data removes it. A normal refresh is safe.</p>
+  </div></div>
+  <div class="page-head" style="margin-top:8px">
+    <div><h2 class="page-title" style="font-size:22px">Supplier and project master</h2><p class="page-sub" id="mastMsg">Supplier PAN list and projects, shared by everyone using this app.</p></div>
+    <div class="actions"><button class="btn" id="mExp" type="button">Download master</button><label class="btn" for="mImp">Import master</label><input type="file" id="mImp" accept=".xlsx" class="hide"></div>
+  </div>
+  <div class="card hide" id="pcBox" style="border-left:4px solid var(--warning)">
+    <div class="card-head"><h2 class="card-title">PAN conflicts to review</h2><span class="muted sm" id="pcMsg">Suppliers seen with more than one PAN</span></div>
+    <div class="card-body"><p class="muted sm" style="margin-top:0;margin-bottom:10px">A supplier was read with a PAN that is not the one in the master. Pick the right PAN, or dismiss to keep the current one. Nothing changes until you choose.</p><div id="pcRows"></div></div>
+  </div>
+  <div class="card"><div class="card-head"><h2 class="card-title">Learn PANs from files</h2><span class="muted sm">Any TDS working, payment calculation sheet or Saral return file</span></div><div class="card-body">
+    <label class="drop" id="lDrop" for="lPick" style="min-height:90px"><span><b>Drop files to learn supplier PANs</b><span class="muted sm">Only names with a valid PAN that are not already in the master are added.</span></span></label>
+    <input type="file" id="lPick" accept=".xlsx" multiple class="hide"><p class="muted sm" id="lMsg" style="margin-top:8px"></p>
+  </div></div>
+  <div class="two">
+    <div class="card"><div class="card-head"><h2 class="card-title">Suppliers and PAN</h2><span class="muted sm" id="sCount"></span></div><div class="card-body">
+      <input class="in" type="text" id="sq" placeholder="Search supplier or PAN" aria-label="Search suppliers">
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 130px auto;gap:8px;margin:10px 0"><input class="in" type="text" id="sn" placeholder="Supplier name" aria-label="New supplier"><input class="in" type="text" id="sp" placeholder="PAN" maxlength="10" aria-label="New PAN"><button class="btn" id="sAdd" type="button">Add</button></div>
+      <div class="list"><table id="sTab"></table></div></div></div>
+    <div class="card"><div class="card-head"><h2 class="card-title">Projects</h2></div><div class="card-body">
+      <p class="muted sm" style="margin-bottom:8px">GL cost centres are matched to these names by their starting text. Tick Own bank for Non FC projects whose TDS is paid from the project's own account.</p>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;margin-bottom:10px"><input class="in" type="text" id="pn" placeholder="Project name" aria-label="New project"><select class="in" id="pe" aria-label="Entity"><option>FCRA</option><option>Non FC</option></select><button class="btn" id="pAdd" type="button">Add</button></div>
+      <div class="list"><table id="pTab"></table></div></div></div>
+  </div>
+</section>
+
+<!-- ================= GUIDE =================
+     Step by step instructions for every part of the app. -->
+<section id="p-guide" class="hide">
+  <div class="page-head"><div><h1 class="page-title">Guide</h1><p class="page-sub">How to use TDS Desk, from the first setup to filing the quarterly return.</p></div></div>
+  <nav class="toc" aria-label="Guide contents">
+    <a href="#g-start" data-jump="g-start">Getting started</a>
+    <a href="#g-month" data-jump="g-month">TDS Monthly Working</a>
+    <a href="#g-ret" data-jump="g-ret">TDS Returns</a>
+    <a href="#g-data" data-jump="g-data">Data Management</a>
+    <a href="#g-py" data-jump="g-py">Python tools</a>
+    <a href="#g-help" data-jump="g-help">When something looks wrong</a>
+  </nav>
+
+  <div class="card gsec" id="g-start"><div class="card-head"><h2 class="card-title">Getting started (once)</h2></div><div class="card-body">
+    <ol class="steps">
+      <li>Open <b>Data Management</b> and click <b>Import master</b>. Choose <b>TDS_Master.xlsx</b>, the supplier PAN list and project list. It is saved in this browser.</li>
+      <li>Check the <b>Projects</b> list. Tick <b>Own bank</b> for any Non FC project whose TDS is paid from the project's own account.</li>
+      <li>If a <b>PAN conflicts to review</b> card appears, pick the right PAN for each supplier or dismiss it.</li>
+      <li>That is all the setup. From now on the master grows as you give PANs for new suppliers.</li>
+    </ol>
+  </div></div>
+
+  <div class="card gsec" id="g-month"><div class="card-head"><h2 class="card-title">TDS Monthly Working (every month)</h2></div><div class="card-body">
+    <ol class="steps">
+      <li>In ERPNext, export the GL for the month for <b>FCRA</b> and for <b>Non FCRA</b>. The saved report "Vipin GL Report With Bill No and Payment Ref" gives the right columns.</li>
+      <li>Open <b>TDS Monthly Working</b> and drop both GL dumps on the drop area, or click it to choose them. The app works out which file is FCRA and which is Non FC.</li>
+      <li>Read the cards at the top: total TDS for the month, the FCRA and Non FC split, salary, and the <b>Difference with GL</b>. A difference of nil means the working ties to the TDS ledgers.</li>
+      <li>If a <b>New suppliers</b> card shows, type each PAN and click save. They go into the master and the working updates.</li>
+      <li>Open <b>Review, Points to check</b> and clear each point: missing PAN, taxable value not found in the narration, rate not matching the PAN type, duplicate invoice numbers, reversals.</li>
+      <li>Use <b>All TDS lines</b> to see every line, and <b>GL reconciliation</b> to see each TDS ledger against the working.</li>
+      <li>Pay the challans listed under <b>Challans to pay</b>, one for each entity and nature, before the 7th. Salary TDS goes under code 1002 in the Other than Corporate challan.</li>
+      <li>Click <b>Download working</b> and keep the file. It is the input for the quarterly return.</li>
+    </ol>
+  </div></div>
+
+  <div class="card gsec" id="g-ret"><div class="card-head"><h2 class="card-title">TDS Returns, Form 140 (every quarter)</h2></div><div class="card-body">
+    <ol class="steps">
+      <li>Open <b>TDS Returns</b>. In step 1 drop last quarter's <b>final Saral file</b>. It brings the deductor details and the deductee master forward.</li>
+      <li>In step 2 drop the quarter's <b>three monthly workings</b>. The challans needed appear in step 3, one for each month, entity and nature.</li>
+      <li>In step 3 drop the <b>challan receipt PDFs</b> you downloaded after paying. Each one fills its challan number, date, BSR code and amount against the right row. You can also type or correct any field by hand.</li>
+      <li>If an older challan was used (for example an unconsumed March challan), click <b>Add older challan</b> and enter the part used, the month, entity, nature and code.</li>
+      <li>In step 4 add any <b>nil or lower deduction</b> payment, with its remark and certificate number.</li>
+      <li>In step 5 read the control totals and clear every item marked <b>Must fix</b>. Items marked Check are for a second look.</li>
+      <li>Optional, step 6: paste the list of deposited challans to catch a wrong number, date, BSR or amount before filing.</li>
+      <li>Click <b>Download Saral file</b>, import it in Saral TDS, generate the FVU and file Form 140. Keep the filed Saral file; it is next quarter's step 1.</li>
+    </ol>
+    <p class="muted sm" style="margin-bottom:0">The salary return (Form 138) needs an employee wise payroll register and is not built here.</p>
+  </div></div>
+
+  <div class="card gsec" id="g-data"><div class="card-head"><h2 class="card-title">Data Management</h2></div><div class="card-body">
+    <ol class="steps">
+      <li><b>Saved in this browser</b> shows what the app is keeping for you. Files and entries are saved as you work, so a refresh brings everything back.</li>
+      <li><b>Learn PANs from files</b>: drop any TDS working, payment sheet or Saral file and the app adds supplier PANs it does not have yet.</li>
+      <li><b>Suppliers and PAN</b>: search, add, correct or remove a supplier. <b>Projects</b>: add a project or change Own bank.</li>
+      <li><b>Download master</b> saves a backup copy of the master as an Excel file. Do this before a reset or when moving to another computer.</li>
+      <li><b>Reset all data</b> clears everything saved in this browser. You must type RESET to confirm, so it cannot happen by a stray click.</li>
+    </ol>
+  </div></div>
+
+  <div class="card gsec" id="g-py"><div class="card-head"><h2 class="card-title">Python tools (optional, on your own computer)</h2></div><div class="card-body">
+    <ol class="steps">
+      <li>Install Python and run <code>pip install -r engine/requirements.txt</code> once.</li>
+      <li><b>Scrutiny report</b>: drop the workings, master, return and GL files on <code>engine/run_scrutiny.bat</code>. It rechecks every number on its own and writes a findings report in Excel, most serious first.</li>
+      <li><b>Challan reader</b>: drop the challan PDFs and the month's working on <code>engine/read_challans.bat</code>. It lists each challan and tags every deductee with the challan number it is paid under.</li>
+      <li>The Word file "Python code guide" explains each Python function in plain language.</li>
+    </ol>
+  </div></div>
+
+  <div class="card gsec" id="g-help"><div class="card-head"><h2 class="card-title">When something looks wrong</h2></div><div class="card-body">
+    <ol class="steps">
+      <li><b>Difference with GL is not nil</b>: open GL reconciliation and look for a reversal or a TDS line booked to an unusual ledger.</li>
+      <li><b>A challan PDF shows No match</b>: first check that the supplier master is loaded in Data Management. A working made without the master has no PANs, so every line is counted as Other than Corporate and the Corporate challans cannot match. Once the master is loaded the PANs are filled in by supplier name. Also check that the right month's working is loaded and that the challan amount equals that row's TDS plus any salary.</li>
+      <li><b>A point says PAN taken from a similar name</b>: the supplier's name in ERPNext differs a little from the master (for example Pvt Ltd against Private Limited, a missing &amp;, a small typo), so the app used the closest master name. Check that it is the same party. If it is, add the ERPNext name with the same PAN in Data Management so it matches exactly next time.</li>
+      <li><b>A supplier has no PAN</b>: give it once in the working or in Data Management; every later month picks it up.</li>
+      <li><b>Everything disappeared</b>: browser data was cleared. Import the master again from your backup and drop the files again.</li>
+    </ol>
+  </div></div>
+</section>
+
+<!-- ================= LICENSE =================
+     Proprietary licence. Edit the bracketed details to customise. -->
+<section id="p-license" class="hide">
+  <div class="page-head"><div><h1 class="page-title">License</h1><p class="page-sub">Proprietary software licence for TDS Desk.</p></div></div>
+  <div class="card"><div class="card-body lic">
+    <p style="margin-top:0"><b>TDS Desk</b><br>Copyright &copy; 2026 Vipin Nair. All rights reserved.</p>
+    <p>This software, including its screens, layout, workbooks it produces, documentation and source code (together, the "Software"), is the property of Vipin Nair (the "Owner"). It is licensed, not sold, exclusively to IIMA Ventures (the "Licensee") and is for the exclusive use of IIMA Ventures only, on the terms below.</p>
+    <h3>Acceptance</h3>
+    <p>If you are using this Software, the Owner has shared it with you, with his permission. By using it you agree to follow every rule and requirement of this licence, without any further act of acceptance.</p>
+    <h3>1. Grant of use</h3>
+    <p>The Owner grants IIMA Ventures an exclusive, non transferable and revocable right to use the Software for preparing its own TDS workings and returns, through the people at IIMA Ventures the Owner has shared it with. No other person, firm or organisation may use it.</p>
+    <h3>2. Restrictions</h3>
+    <ol>
+      <li>The Software may not be copied, downloaded for use elsewhere, modified, translated or reverse engineered, except as the law expressly allows.</li>
+      <li>It may not be sold, rented, sublet, sublicensed, distributed, published or shared with anyone outside IIMA Ventures, free or for a fee. Subletting or sharing it with others without the Owner's written permission is a violation of this licence.</li>
+      <li>Copyright notices and this licence may not be removed or altered.</li>
+    </ol>
+    <h3>3. Ownership</h3>
+    <p>All rights, title and interest in the Software stay with the Owner. No right is granted except as stated in this licence.</p>
+    <h3>4. Data</h3>
+    <p>The Software reads files in the user's browser and does not upload them. The Licensee is responsible for the data it enters and for keeping its own backups.</p>
+    <h3>5. No warranty</h3>
+    <p>The Software is provided "as is". Its results are an aid to preparation and must be reviewed by the Licensee before any payment or filing. The Owner is not liable for any loss, penalty or interest arising from its use.</p>
+    <h3>6. Termination</h3>
+    <p>This licence ends automatically if its terms are broken, or when the Owner withdraws access. On termination the Licensee must stop using the Software and delete any copies.</p>
+    <h3>7. Availability</h3>
+    <p>The Owner does not promise that the Software will be available or working at all times. It may be changed, paused or withdrawn at any time without notice.</p>
+    <h3>8. Fees</h3>
+    <p>The Software is offered free of charge at the Owner's sole discretion. The Owner may or may not introduce licence fees or other charges in future, and continued use after notice of a fee means acceptance of it.</p>
+    <h3>9. Contact</h3>
+    <p style="margin-bottom:0">For permissions beyond this licence, write to the Owner, Vipin Nair, at <a href="mailto:miyee.india@gmail.com">miyee.india@gmail.com</a> or WhatsApp <a href="https://wa.me/918160203197" target="_blank" rel="noopener">8160203197</a>. Feedback and ideas for improvement are welcome at the same address.</p>
+    <h3>10. Tax rule updates</h3>
+    <p style="margin-bottom:0">Tax sections, codes and rates change from time to time, so the Software needs regular updates. The date of the last update is shown in the footer. The Licensee must check any change notified after that date before payment or filing.</p>
+  </div></div>
+  <p class="muted sm">Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved. For use only by people the owner has shared it with; not for copying or redistribution.</p>
+</section>
+
+</main>
+<footer class="credit"><span>Made for <b>CIIE Initiatives</b> by <b>Miyee Tech Labs (Vipin Nair)</b>. Runs in your browser, DPDP Act compliant. Data stays on this device.</span><span><a href="#guide" data-go="guide">Guide</a> &middot; <a href="#data" data-go="data">Data Management</a> &middot; <a href="#license" data-go="license">License</a></span><span>Feedback and suggestions: email <a href="mailto:miyee.india@gmail.com">miyee.india@gmail.com</a> or WhatsApp <a href="https://wa.me/918160203197" target="_blank" rel="noopener">8160203197</a>.</span><span>Disclaimer: tax sections, codes and rates change from time to time and this software needs regular updates to stay correct. Tax rules last updated: <b>05-12-2026</b>. Check any change notified after this date before you pay or file.</span><span>&copy; 2026 Vipin Nair. All rights reserved. For use only by people the owner has shared it with; not for copying or redistribution.</span></footer>
+
+<!-- Confirmation dialog for Reset all data: the reset runs only after typing RESET. -->
+<dialog id="resetDlg" class="dlg" aria-labelledby="resetTitle">
+  <form method="dialog">
+    <h2 id="resetTitle" class="card-title">Reset all data?</h2>
+    <p class="sm">This deletes every file, entry and setting TDS Desk has saved in this browser. It cannot be undone.</p>
+    <label class="sm" for="resetTxt">Type <b>RESET</b> to confirm</label>
+    <input class="in" id="resetTxt" autocomplete="off" style="margin-top:6px">
+    <div class="actions" style="justify-content:flex-end;margin-top:14px"><button class="btn" value="cancel" type="submit">Cancel</button><button class="btn btn-danger" id="resetGo" value="go" type="submit" disabled>Reset all data</button></div>
+  </form>
+</dialog>
+
+<script>
+{
+/*CORE*/
+
+/* ======================= UI ======================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const inr = n => (n < 0 ? "-" : "") + Math.abs(Math.round(n)).toLocaleString("en-IN");
+const inr2 = n => Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const isoOf = v => { const s = toSerial(v); if (!s) return ""; const d = serialDate(s); return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0"); };
+let master = { suppliers: [], projects: [] }, db = null, dl = null, panConflicts = [];
+let M = { dumps: [], res: null, view: "x" };
+let R = { prev: null, prevName: "", tpl: null, months: [], ret: null, state: { challans: {}, older: [], nil: [], recon: "" }, docId: "" };
+
+/* ---------- drop zones ----------
+   Wires a drop area and its hidden file input to one handler. rx filters the file
+   names accepted on drop (Excel files unless told otherwise). */
+function dropZone(zone, input, fn, rx) {
+  const z = $(zone), pat = rx || /\.xlsx$/i;
+  ["dragenter", "dragover"].forEach(t => z.addEventListener(t, e => { e.preventDefault(); z.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(t => z.addEventListener(t, e => { e.preventDefault(); z.classList.remove("over"); }));
+  z.addEventListener("drop", e => fn([...e.dataTransfer.files].filter(f => pat.test(f.name))));
+  $(input).addEventListener("change", e => { fn([...e.target.files]); e.target.value = ""; });
+}
+/* per browser storage, used when the app runs outside Claude (for example on GitHub Pages) */
+const LS = (() => { try { const k = "__tds_t"; localStorage.setItem(k, "1"); localStorage.removeItem(k); return localStorage; } catch (e) { return null; } })();
+const lsGet = k => { if (!LS) return null; try { const v = LS.getItem("tdsdesk:" + k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } };
+const lsSet = (k, v) => { if (!LS) return false; try { LS.setItem("tdsdesk:" + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+
+/* ---------- browser file store (IndexedDB) ----------
+   Keeps the raw bytes of every file you drop (GL dumps, monthly workings, last
+   quarter's Saral file) so an accidental refresh can rebuild every screen. Keys:
+   "m:<entity>" for GL dumps, "r:prev" for the Saral file, "r:m:<month key>" for
+   monthly workings. Each value is { name, buf }. Failures are ignored quietly: the
+   app still works, it just will not survive a refresh. */
+const FS = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error("IndexedDB not available"));
+    const q = indexedDB.open("tdsdesk", 1);
+    q.onupgradeneeded = () => q.result.createObjectStore("files");
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  }));
+  const write = async (fn) => { const d = await open(); return new Promise((res, rej) => { const t = d.transaction("files", "readwrite"); fn(t.objectStore("files")); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); };
+  return {
+    put: (k, v) => write(st => st.put(v, k)).catch(() => {}),
+    del: k => write(st => st.delete(k)).catch(() => {}),
+    /* every saved entry as [key, value] pairs */
+    all: async () => {
+      try { const d = await open(); return await new Promise((res, rej) => { const st = d.transaction("files").objectStore("files"), ks = st.getAllKeys(), vs = st.getAll(); vs.onsuccess = () => res(ks.result.map((k, i) => [k, vs.result[i]])); vs.onerror = () => rej(vs.error); }); }
+      catch (e) { return []; }
+    },
+    /* deletes the whole database (used by Reset all data) */
+    clear: async () => { try { if (dbp) (await dbp).close(); } catch (e) { } dbp = null; await new Promise(res => { try { const q = indexedDB.deleteDatabase("tdsdesk"); q.onsuccess = q.onerror = q.onblocked = () => res(); } catch (e) { res(); } }); }
+  };
+})();
+
+/* ---------- navigation ----------
+   Five pages. The open page is kept in the address (#month, #ret, ...) and in
+   browser storage, so a refresh reopens it. Links with data-go switch page and
+   links with data-jump scroll to a part of the Guide. */
+const PAGES = ["month", "ret", "guide", "data", "license"];
+function go(p) {
+  if (p === "mast") p = "data";
+  if (!PAGES.includes(p)) p = "month";
+  for (const b of $("menu").children) { if (b.dataset.p === p) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
+  for (const s of PAGES) $("p-" + s).classList.toggle("hide", s !== p);
+  if (location.hash !== "#" + p) history.replaceState(null, "", "#" + p);
+  lsSet("page", p);
+  if (p === "data") drawStorage();
+  /* the master may have changed on another page, so refill PANs and rebuild */
+  if (p === "ret" && typeof R !== "undefined" && R.months && R.months.length) { rFiles(); R.sig = null; rRun(); }
+}
+$("menu").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { go(b.dataset.p); window.scrollTo(0, 0); } });
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); go(a.dataset.go); window.scrollTo(0, 0); return; }
+  const j = e.target.closest("[data-jump]"); if (j) { e.preventDefault(); const t = $(j.dataset.jump); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }
+});
+go(location.hash.slice(1) || lsGet("page") || "month");
+async function save(filename, bytes, msgEl) {
+  const el = $(msgEl);
+  if (dl) {
+    try { await dl.save({ filename, data: new Blob([bytes]) }); el.textContent = "Saved " + filename; }
+    catch (e) { el.textContent = e && e.code === "declined" ? "Download cancelled." : "Could not save the file: " + (e && e.message || e); }
+    return;
+  }
+  try {
+    const url = URL.createObjectURL(new Blob([bytes])), a = document.createElement("a");
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    el.textContent = "Downloaded " + filename;
+  } catch (e) { el.textContent = "Could not download the file: " + (e && e.message || e); }
+}
+function syncPill() { const p = $("tbSync"); const where = db ? "shared" : LS ? "this browser" : "this session"; p.className = "tb-pill " + (db ? "ok" : "local"); p.textContent = `Master: ${master.suppliers.length} PANs, ${where}`; }
+
+/* ---------- monthly ---------- */
+/* Reads one GL dump into M.dumps (one per entity). With persist, the file is also
+   kept in the browser file store so it comes back after a refresh. */
+async function addGlDump(name, buf, persist) {
+  try {
+    const g = glRecords(await readXlsx(buf.slice(0)));
+    M.dumps = M.dumps.filter(d => d.entity !== g.entity); M.dumps.push({ ...g, name });
+    if (persist) FS.put("m:" + g.entity, { name, buf });
+  } catch (e) { M.err = name + ": " + e.message; }
+}
+dropZone("mDrop", "mPick", async files => {
+  for (const f of files) await addGlDump(f.name, await f.arrayBuffer(), true);
+  mFiles(); mRun();
+});
+function mFiles() {
+  const chip = (e, l) => { const d = M.dumps.find(x => x.entity === e); return `<span class="chip ${d ? "ok" : ""}"><b>${l}</b><span class="muted">${d ? esc(d.name) + " · " + d.recs.length + " GL lines" : "Waiting for file"}</span></span>`; };
+  $("mFiles").innerHTML = chip("FCRA", "FCRA GL dump") + chip("Non FC", "Non FCRA GL dump") + (M.err ? `<span class="chip bad"><b>Not read</b><span class="muted">${esc(M.err)}</span></span>` : "");
+  M.err = "";
+}
+function mRun() { if (!M.dumps.length) return; M.res = buildWorking(M.dumps, master); mRender(); }
+function mRender() {
+  const res = M.res, rows = res.rows, T = sum(rows, r => r.amt), F = sum(rows.filter(r => r.entity === "FCRA"), r => r.amt);
+  const diff = sum(res.gl, x => x.cr - x.rev) - T, nx = sum(rows, r => r.flags.length), sal = sum(rows.filter(r => r.code === "1002"), r => r.amt);
+  const nm = MONTHS[(res.mk % 100) % 12];
+  $("mStats").innerHTML = [["TDS for " + res.month, inr(T), rows.length + " lines, due by 7 " + nm, ""], ["FCRA", inr(F), "", "st-i"], ["Non FC", inr(T - F), "", "st-t"], ["Salary (1002)", inr(sal), "both entities", "st-i"], ["Difference with GL", inr(diff), diff === 0 ? "ties to the TDS ledgers" : "check the GL reconciliation", diff === 0 ? "st-g" : "st-d"], ["Points to check", String(nx), nx ? "see Review" : "none", nx ? "st-d" : "st-g"]]
+    .map(([l, v, s, c]) => `<div class="stat ${c}"><span>${esc(l)}</span><strong>${esc(v)}</strong>${s ? `<small>${esc(s)}</small>` : ""}</div>`).join("");
+  $("mMsg").textContent = M.dumps.length < 2 ? "Only one GL dump is loaded so far." : "";
+  const ch = challan(res);
+  $("mCode").innerHTML = `<thead><tr><th>Code</th><th>Nature</th><th class="num">FCRA</th><th class="num">Non FC</th><th class="num">Total</th></tr></thead><tbody>${ch.map(x => `<tr><td><b>${x[0]}</b></td><td>${esc(x[3])}<br><span class="muted sm">${esc(x[1])}</span></td><td class="num">${inr(x[4])}</td><td class="num">${inr(x[5])}</td><td class="num">${inr(x[6])}</td></tr>`).join("")}</tbody><tfoot><tr><td colspan="2">Total</td><td class="num">${inr(F)}</td><td class="num">${inr(T - F)}</td><td class="num">${inr(T)}</td></tr></tfoot>`;
+  const sl = challanSlots(rows);
+  $("mSlots").innerHTML = `<thead><tr><th>Entity</th><th>Nature</th><th>Codes</th><th class="num">Amount</th></tr></thead><tbody>${sl.map(s => `<tr><td>${esc(s.entity)}</td><td>${esc(s.nature)}</td><td class="sm">${CODE_ORDER.filter(k => s.secs[k]).map(k => `${k}: ${inr(s.secs[k])}`).join("<br>")}</td><td class="num"><b>${inr(s.total)}</b></td></tr>`).join("")}</tbody>`;
+  $("mPanBox").classList.toggle("hide", !res.newSups.length);
+  $("mPanRows").innerHTML = res.newSups.map((s, i) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(s)}</span><input class="in" type="text" maxlength="10" data-i="${i}" placeholder="PAN" aria-label="PAN for ${esc(s)}"></div>`).join("");
+  $("mOut").classList.remove("hide"); $("mDl").disabled = false; mView();
+}
+function mView() {
+  for (const b of $("mTabs").children) b.setAttribute("aria-pressed", b.dataset.v === M.view);
+  const rows = M.res.rows; let h;
+  if (M.view === "x") {
+    const xs = []; rows.forEach((r, k) => r.flags.forEach(f => xs.push([k + 2, r, f])));
+    h = xs.length ? `<table class="stack"><thead><tr><th>Row</th><th>Voucher</th><th>Supplier</th><th class="num">TDS</th><th>Point to check</th></tr></thead><tbody>${xs.map(([k, r, f]) => `<tr><td>${k}</td><td>${esc(r.vno)}</td><td>${esc(r.sup)}</td><td class="num">${inr(r.amt)}</td><td>${esc(f)}</td></tr>`).join("")}</tbody></table>` : `<p class="card-body">No exceptions. Every line has a PAN, a taxable value from the narration and a section code.</p>`;
+  } else if (M.view === "l") {
+    h = `<table><thead><tr><th>Entity</th><th>Date</th><th>Voucher</th><th>Supplier</th><th>PAN</th><th>Code</th><th>Project</th><th class="num">Taxable</th><th class="num">Rate</th><th class="num">TDS</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.entity)}</td><td style="white-space:nowrap">${fmtDate(r.dt)}</td><td>${esc(r.vno)}</td><td>${esc(r.sup)}</td><td>${esc(r.pan)}</td><td>${esc(r.code)}</td><td>${esc(r.proj)}</td><td class="num">${inr(r.tv)}</td><td class="num">${r.rate == null ? "" : r2(r.rate * 100) + "%"}</td><td class="num">${inr(r.amt)}</td></tr>`).join("")}</tbody></table>`;
+  } else {
+    h = `<table class="stack"><thead><tr><th>Entity</th><th>TDS ledger</th><th class="num">GL credit</th><th class="num">Reversals</th><th class="num">Working</th><th class="num">Difference</th></tr></thead><tbody>${M.res.gl.map(x => { const wk = sum(rows.filter(r => r.entity === x.entity && r.old === x.old), r => r.amt); return `<tr><td>${esc(x.entity)}</td><td>${esc(x.acc)}</td><td class="num">${inr(x.cr)}</td><td class="num">${inr(x.rev)}</td><td class="num">${inr(wk)}</td><td class="num">${inr(x.cr - x.rev - wk)}</td></tr>`; }).join("")}</tbody></table><p class="muted sm card-body">Earlier month TDS paid during the month (Rs ${inr(sum(M.res.payments, x => x[4]))}) is kept out and listed in the workbook.</p>`;
+  }
+  $("mView").innerHTML = h;
+}
+$("mTabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b && M.res) { M.view = b.dataset.v; mView(); } });
+$("mDl").addEventListener("click", async () => { if (!M.res) return; $("mMsg").textContent = "Preparing file"; save(`TDS_Working_${M.res.month.replace(" ", "_")}.xlsx`, await makeWorkbook(M.res), "mMsg"); });
+$("mPanSave").addEventListener("click", () => {
+  let bad = 0, added = 0;
+  for (const i of $("mPanRows").querySelectorAll("input")) { const v = i.value.trim().toUpperCase(); if (!v) continue; if (!PAN_RE.test(v)) { bad++; i.classList.add("err"); continue; } master.suppliers.push([M.res.newSups[+i.dataset.i], v]); added++; }
+  $("mPanMsg").textContent = bad ? `${bad} PAN${bad > 1 ? "s do" : " does"} not look right (5 letters, 4 digits, 1 letter).` : "";
+  if (added) saveMaster(`Added ${added} PAN${added > 1 ? "s" : ""}`);
+});
+
+/* ---------- quarterly return ---------- */
+/* Step 1: last quarter's Saral file. It is both the source of the deductor and
+   deductee details and the template the new file is written into. */
+async function addPrevReturn(name, buf, persist) {
+  try {
+    R.prev = await prevReturnFromBook(await readBook(buf.slice(0)));
+    R.tpl = buf; R.prevName = name; R.err1 = "";
+    if (persist) FS.put("r:prev", { name, buf });
+  } catch (e) { R.err1 = name + ": " + e.message; }
+}
+/* Step 2: one monthly working. The latest month in the file decides which month it
+   is; dropping the same month again replaces it. */
+async function addMonthWorking(name, buf, persist) {
+  try {
+    const rows = await workingFromBook(await readBook(buf.slice(0)));
+    const mks = [...new Set(rows.map(r => monthKey(r.dt)).filter(Boolean))].sort(), mk = mks[mks.length - 1];
+    R.months = R.months.filter(m => m.mk !== mk); R.months.push({ name, mk, rows }); R.err2 = "";
+    if (persist) FS.put("r:m:" + mk, { name, buf });
+  } catch (e) { R.err2 = name + ": " + e.message; }
+}
+dropZone("rDrop1", "rPick1", async files => {
+  const f = files[0]; if (!f) return;
+  await addPrevReturn(f.name, await f.arrayBuffer(), true);
+  rFiles(); rRun();
+});
+dropZone("rDrop2", "rPick2", async files => {
+  for (const f of files) await addMonthWorking(f.name, await f.arrayBuffer(), true);
+  R.months.sort((a, b) => a.mk - b.mk); rFiles(); await rLoadState(); rRun();
+});
+dropZone("rChDrop", "rChPick", files => readChallanPdfs(files), /\.pdf$/i);
+async function readChallanPdfs(files) {
+  const out = $("rChPdfOut"), slots = R.slots || [];
+  if (!files.length) return;
+  if (!slots.length) { out.innerHTML = `<p class="note note-a">Load the monthly workings first, then drop the challan PDFs.</p>`; return; }
+  out.innerHTML = `<p class="muted">Reading ${files.length} challan PDF${files.length > 1 ? "s" : ""} ...</p>`;
+  const lines = [];
+  for (const f of files) {
+    let p;
+    try { p = await readChallanPdf(new Uint8Array(await f.arrayBuffer())); }
+    catch (e) { lines.push([esc(f.name), "p-stop", "Could not read", "This file is not a readable PDF."]); continue; }
+    if (!p.ok) { lines.push([esc(f.name), "p-stop", "Not a challan", "No challan number or amount found in this PDF."]); continue; }
+    const slot = matchChallanSlot(p, slots);
+    /* compare with the TAN in last quarter's Saral file, when one is loaded */
+    const myTan = R.prev && R.prev.deductor && String(R.prev.deductor.tan || "").trim().toUpperCase();
+    const tanWarn = myTan && p.tan && p.tan !== myTan ? ` The receipt TAN is ${esc(p.tan)}, not ${esc(myTan)} as in last quarter's Saral file.` : "";
+    if (!slot) { lines.push([esc(p.no || f.name), "p-warn", "No match", `Rs ${inr(p.total)}${p.nature ? ", " + esc(p.nature) : ""} did not match a challan in the list.${noPanRows().length ? ` ${noPanRows().length} lines in the working have no PAN, so the Corporate split is wrong; see the note in step 2.` : ""}${tanWarn}`]); continue; }
+    R.state.challans[slot.key] = { no: p.no, date: p.dateIso, bsr: p.bsr || defBsr(), total: String(p.total) };
+    lines.push([esc(p.no), "p-ok", "Filled", `${monthName(slot.mk)}, ${esc(slot.entity)}, ${esc(slot.nature)}, Rs ${inr(p.total)}.${tanWarn}`]);
+  }
+  R.sig = null; rSaveState(); rRun();
+  out.innerHTML = `<table class="stack"><thead><tr><th>Challan</th><th>Status</th><th>Detail</th></tr></thead><tbody>${lines.map(l => `<tr><td>${l[0]}</td><td><span class="pill ${l[1]}">${l[2]}</span></td><td class="sm">${l[3]}</td></tr>`).join("")}</tbody></table>`;
+}
+function rFiles() {
+  const np = noPanRows().length;
+  $("rPanWarn").innerHTML = np ? `<div class="warnbox"><b>${np} line${np > 1 ? "s have" : " has"} no PAN</b> in the working${master.suppliers.length ? " or the supplier master" : ", and no supplier master is loaded"}. Without a PAN the app cannot tell Corporate from Other than Corporate, so those lines are all counted as Other than Corporate and the challans will not match. Open <a href="#data" data-go="data">Data Management</a>, import the supplier master (or give the missing PANs), then come back: the PANs are filled in automatically.</div>` : "";
+  $("rFiles1").innerHTML = R.prev ? `<span class="chip ok"><b>${esc(R.prev.deductor.name || "")} · TAN ${esc(R.prev.deductor.tan || "")}</b><span class="muted">${esc(R.prev.deductor.quarter || "")} ${esc(R.prev.deductor.year || "")} · ${R.prev.ded.length} deductees · ${esc(R.prevName)}</span></span>` : (R.err1 ? `<span class="chip bad"><b>Not read</b><span class="muted">${esc(R.err1)}</span></span>` : "");
+  $("rFiles2").innerHTML = R.months.map(m => `<span class="chip ok"><b>${monthName(m.mk)}</b><span class="muted">${m.rows.filter(r => r.code !== "1002").length} lines · Rs ${inr(sum(m.rows.filter(r => r.code !== "1002"), r => r.amt))} · ${esc(m.name)}</span></span>`).join("") + (R.err2 ? `<span class="chip bad"><b>Not read</b><span class="muted">${esc(R.err2)}</span></span>` : "");
+}
+/* Rows of all loaded months. A line with no PAN in the working takes the PAN
+   from the supplier master by name, because the Corporate / Other than Corporate
+   split (and so the challan match) depends on the PAN's 4th letter. */
+/* uses the same exact / name / close matching as the monthly working */
+let supIdx = null, supIdxFor = null;
+function masterPan(sup) { if (supIdxFor !== master.suppliers || !supIdx || supIdx.n !== master.suppliers.length) { supIdx = supplierIndex(master.suppliers); supIdx.n = master.suppliers.length; supIdxFor = master.suppliers; } return supIdx.find(sup); }
+const fillPan = r => { if (r.pan || r.code === "1002") return r; const h = masterPan(r.sup); if (!h || !h.pan) return r; return { ...r, pan: h.pan, panNote: h.how !== "exact" ? `PAN ${h.pan} taken from similar master name "${h.name}"${h.how === "close" ? ` (${Math.round(h.score * 100)}%)` : ""}` : "" }; };
+/* BSR code to suggest: the last one used on this quarter's challans, else blank. */
+function defBsr() { const v = Object.values((R.state && R.state.challans) || {}).map(c => c && c.bsr).filter(Boolean); return v.length ? v[v.length - 1] : ""; }
+const allRows = () => R.months.flatMap(m => m.rows.map(r => fillPan({ ...r })));
+/* Lines that still have no PAN after the master lookup (salary is not counted). */
+const noPanRows = () => allRows().filter(r => r.code !== "1002" && !r.pan);
+async function rLoadState() {
+  if (!R.months.length) return;
+  const mk = R.months[0].mk, id = `${taxYearOf(mk)}-Q${quarterOf(mk)}`;
+  if (id === R.docId) return; R.docId = id;
+  R.state = { challans: {}, older: [], nil: [], recon: "" };
+  if (!db) { const d = lsGet("returns:" + id); if (d) R.state = { challans: d.challans || {}, older: (d.older || []).map(x => ({ ...x })), nil: (d.nil || []).map(x => ({ ...x })), recon: String(d.recon || "") }; return; }
+  try { const s = await db.doc("returns/" + id).get(); if (s.exists) { const d = s.data(); R.state = { challans: { ...(d.challans || {}) }, older: [...(d.older || [])].map(x => ({ ...x })), nil: [...(d.nil || [])].map(x => ({ ...x })), recon: String(d.recon || "") }; } }
+  catch (e) { $("rSaveMsg").textContent = "Could not load saved challans: " + (e && e.message || e); }
+}
+let saveTimer = null, saving = Promise.resolve();
+function rSaveState() {
+  if (!R.docId) { $("rSaveMsg").textContent = ""; return; }
+  if (!db) { $("rSaveMsg").textContent = lsSet("returns:" + R.docId, R.state) ? "Challan details saved in this browser." : "Challan details last for this session only."; return; }
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { const body = JSON.parse(JSON.stringify(R.state)); saving = saving.then(async () => { try { await db.doc("returns/" + R.docId).set(body); $("rSaveMsg").textContent = "Challan details saved for " + R.docId; } catch (e) { $("rSaveMsg").textContent = "Could not save: " + (e && e.message || e); } }); }, 700);
+}
+function rRun() {
+  const rows = allRows(); if (!rows.length) { rTables([]); rRecon(); return; }
+  const slots = returnSlots(rows.filter(r => r.code !== "1002" && r.amt > 0));
+  rTables(slots);
+  const ch = slots.map(s => ({ key: s.key, ...(R.state.challans[s.key] || {}) }));
+  const older = R.state.older.filter(o => o.no && o.slot && o.code && +o.amount > 0).map(o => { const [mk, entity, nature] = o.slot.split("|"); return { no: o.no, date: o.date, bsr: o.bsr, total: +o.total || +o.amount, extra: { mk: +mk, entity, nature, code: o.code, amount: +o.amount } }; });
+  R.ret = buildReturn(rows, R.prev, [...ch, ...older], master, R.state.nil);
+  rReview(); rRecon();
+}
+function rRecon() {
+  const out = $("rReconOut"), ta = $("rReconIn"); if (!out || !ta) return;
+  if (document.activeElement !== ta && ta.value !== (R.state.recon || "")) ta.value = R.state.recon || "";
+  const dep = parseDeposited(R.state.recon || "");
+  if (!R.ret || !R.ret.used.length) { out.innerHTML = (R.state.recon || "").trim() ? `<p class="muted sm">Load the monthly workings and enter the challan details first.</p>` : ""; return; }
+  if (!dep.length) { out.innerHTML = `<p class="muted sm">The return has ${R.ret.used.length} challan${R.ret.used.length > 1 ? "s" : ""} to check. Paste the deposited list above.</p>`; return; }
+  const rec = reconcileChallans(R.ret.used, dep);
+  const badge = l => l.ok ? `<span class="pill p-ok">Matches</span>` : !l.found ? `<span class="pill ${l.older ? "p-warn" : "p-stop"}">${l.older ? "Older" : "Not found"}</span>` : `<span class="pill p-warn">Check</span>`;
+  const note = l => {
+    if (l.ok) return "Number, date, BSR and amount all agree";
+    if (!l.found) return l.older ? "Older challan, not in the deposited list (fine if it was paid in an earlier quarter)" : "No deposited challan has this number";
+    const n = [];
+    if (l.diffs.amount) n.push(`amount deposited ${inr(l.dep.amount)} against challan amount ${inr(l.ret.total)}`);
+    if (l.diffs.date) n.push(`date ${fmtDate(l.dep.dt)} against ${l.ret.dt ? fmtDate(l.ret.dt) : "(none entered)"}`);
+    if (l.diffs.bsr) n.push(`BSR ${esc(l.dep.bsr)} against ${esc(l.ret.bsr)}`);
+    return "Does not match: " + n.join("; ");
+  };
+  const rows = rec.lines.map(l => `<tr><td>${esc(l.ser)}</td><td style="white-space:nowrap">${monthName(l.slot.mk)}</td><td>${esc(l.slot.entity)}</td><td>${esc(l.slot.nature)}</td><td>${esc(l.ret.no || "(blank)")}</td><td class="num">${inr(l.ret.total)}</td><td>${badge(l)}</td><td class="sm">${note(l)}</td></tr>`).join("");
+  const extra = rec.extra.length ? `<p class="note note-a" style="margin-top:12px">${rec.extra.length} deposited challan${rec.extra.length > 1 ? "s are" : " is"} not used in the return: ${esc(rec.extra.map(d => d.no + " (" + inr(d.amount) + ")").join(", "))}. A salary-only challan may be expected here; check the rest.</p>` : "";
+  const allOk = rec.matched === rec.lines.length && !rec.extra.length;
+  out.innerHTML = `<div class="stat-grid" style="margin-bottom:12px"><div class="stat ${allOk ? "st-g" : ""}"><span>Challans matched</span><strong>${rec.matched} of ${rec.lines.length}</strong></div><div class="stat ${rec.extra.length ? "st-d" : "st-g"}"><span>Deposited but unused</span><strong>${rec.extra.length}</strong></div></div><div class="scroll"><table class="stack"><thead><tr><th>Serial</th><th>Month</th><th>Entity</th><th>Nature</th><th>Challan No</th><th class="num">Challan amount</th><th>Status</th><th>Note</th></tr></thead><tbody>${rows}</tbody></table></div>${extra}`;
+}
+function rTables(slots) {
+  const sig = slots.map(s => s.key + ":" + s.total).join(",") + "|" + R.state.older.length + "|" + R.state.nil.length + "|" + R.docId;
+  if (sig === R.sig) return; R.sig = sig; R.slots = slots;
+  $("rChMsg").textContent = slots.length ? `${slots.length} challans, one for each month, entity and nature` : "Load the monthly workings to see the challans needed";
+  $("rCh").innerHTML = slots.length ? `<thead><tr><th>Month</th><th>Entity</th><th>Nature</th><th>Codes</th><th class="num">TDS</th><th>Challan No</th><th>Date</th><th>BSR code</th><th>Challan amount</th></tr></thead><tbody>${slots.map(s => { const c = R.state.challans[s.key] || {};
+    return `<tr data-k="${esc(s.key)}"><td style="white-space:nowrap">${monthName(s.mk)}</td><td>${esc(s.entity)}</td><td>${esc(s.nature)}</td><td class="sm">${CODE_ORDER.filter(k => s.secs[k]).map(k => `${k}: ${inr(s.secs[k])}`).join("<br>")}</td><td class="num"><b>${inr(s.total)}</b></td>
+      <td><input class="in" data-f="no" value="${esc(c.no || "")}" inputmode="numeric" aria-label="Challan number" style="width:100px"></td><td><input class="in" type="date" data-f="date" value="${esc(isoOf(c.date))}" aria-label="Challan date"></td><td><input class="in" data-f="bsr" value="${esc(c.bsr || defBsr())}" inputmode="numeric" aria-label="BSR code" style="width:96px"></td><td><input class="in" data-f="total" value="${esc(c.total || "")}" inputmode="decimal" placeholder="${s.total}" aria-label="Challan amount" style="width:120px"></td></tr>`; }).join("")}</tbody>` : "";
+  const opts = slots.map(s => `<option value="${esc(s.key)}">${monthName(s.mk)}, ${esc(s.entity)}, ${esc(s.nature)}</option>`).join("");
+  $("rOld").innerHTML = R.state.older.length ? `<thead><tr><th>Challan No</th><th>Date</th><th>BSR</th><th>Challan amount</th><th>Used for</th><th>Code</th><th>Amount used</th><th></th></tr></thead><tbody>${R.state.older.map((o, i) => `<tr data-o="${i}"><td><input class="in" data-f="no" value="${esc(o.no || "")}" style="width:100px" aria-label="Older challan number"></td><td><input class="in" type="date" data-f="date" value="${esc(isoOf(o.date))}" aria-label="Older challan date"></td><td><input class="in" data-f="bsr" value="${esc(o.bsr || defBsr())}" style="width:96px" aria-label="BSR"></td><td><input class="in" data-f="total" value="${esc(o.total || "")}" style="width:110px" aria-label="Challan amount"></td><td><select class="in" data-f="slot" aria-label="Month, entity and nature"><option value="">Choose</option>${opts.replace(`value="${esc(o.slot || "")}"`, `value="${esc(o.slot || "")}" selected`)}</select></td><td><select class="in" data-f="code" aria-label="Code"><option value="">Code</option>${CODE_ORDER.filter(k => k !== "1002").map(k => `<option ${o.code === k ? "selected" : ""}>${k}</option>`).join("")}</select></td><td><input class="in" data-f="amount" value="${esc(o.amount || "")}" style="width:100px" aria-label="Amount used"></td><td><button class="btn btn-sm" data-del="${i}" type="button">Remove</button></td></tr>`).join("")}</tbody>` : "";
+  $("rNil").innerHTML = R.state.nil.length ? `<thead><tr><th>Name</th><th>PAN</th><th>Code</th><th>Amount paid</th><th>Date</th><th>Entity</th><th>Remark</th><th>Certificate No</th><th>TDS</th><th></th></tr></thead><tbody>${R.state.nil.map((x, i) => `<tr data-n="${i}"><td><input class="in" data-f="name" value="${esc(x.name || "")}" aria-label="Name" style="min-width:190px"></td><td><input class="in" data-f="pan" value="${esc(x.pan || "")}" maxlength="10" style="width:120px" aria-label="PAN"></td><td><select class="in" data-f="code" aria-label="Code" style="min-width:86px">${CODE_ORDER.filter(k => k !== "1002").map(k => `<option ${x.code === k ? "selected" : ""}>${k}</option>`).join("")}</select></td><td><input class="in" data-f="amount" value="${esc(x.amount || "")}" style="width:110px" aria-label="Amount paid"></td><td><input class="in" type="date" data-f="date" value="${esc(isoOf(x.date))}" aria-label="Date"></td><td><select class="in" data-f="entity" aria-label="Entity" style="min-width:96px"><option ${x.entity === "Non FC" ? "selected" : ""}>Non FC</option><option ${x.entity === "FCRA" ? "selected" : ""}>FCRA</option></select></td><td><select class="in" data-f="remark" aria-label="Remark" style="min-width:200px">${Object.entries(REMARKS).map(([k, v]) => `<option value="${k}" ${x.remark === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></td><td><input class="in" data-f="cert" value="${esc(x.cert || "")}" style="width:120px" aria-label="Certificate number"></td><td><input class="in" data-f="tax" value="${esc(x.tax || 0)}" style="width:80px" aria-label="TDS"></td><td><button class="btn btn-sm" data-del="${i}" type="button">Remove</button></td></tr>`).join("")}</tbody>` : "";
+}
+function rReview() {
+  const r = R.ret, t = r.totals, stop = r.issues.filter(x => x.level === "stop"), warn = r.issues.filter(x => x.level === "warn");
+  $("rQ").textContent = r.quarter ? `Quarter ${r.quarter}, Tax Year ${r.taxYear}` : "";
+  $("rStats").innerHTML = [["Deductee records", String(t.records), r.newDed.length + " new deductees", ""], ["Amount paid", inr2(t.paid), "", "st-i"], ["Tax deducted", inr(t.tds), "", "st-t"], ["Challans", String(t.challans), "Rs " + inr(t.challanTotal) + " deposited", "st-g"], ["Must fix", String(stop.length), stop.length ? "before download" : "ready", stop.length ? "st-d" : "st-g"]]
+    .map(([l, v, s, c]) => `<div class="stat ${c}"><span>${esc(l)}</span><strong>${esc(v)}</strong>${s ? `<small>${esc(s)}</small>` : ""}</div>`).join("");
+  $("rIssues").innerHTML = (r.issues.length ? `<table class="stack"><thead><tr><th>Status</th><th>Point</th></tr></thead><tbody>${[...stop, ...warn].map(x => `<tr><td><span class="pill ${x.level === "stop" ? "p-stop" : "p-warn"}">${x.level === "stop" ? "Must fix" : "Check"}</span></td><td>${esc(x.text)}</td></tr>`).join("")}</tbody></table>` : `<p class="note note-g">All deductions are linked to challans and every PAN is valid.</p>`)
+    + (!R.prev ? `<p class="note note-a" style="margin-top:12px">Load last quarter's Saral file in step 1. It supplies the deductor details, the deductee numbers and the file layout.</p>` : "");
+  $("rDl").disabled = !R.prev || stop.length > 0 || !t.records; $("rDlRev").disabled = !t.records;
+}
+function onTableInput(tableId, list, key) {
+  $(tableId).addEventListener("change", e => {
+    const f = e.target.dataset.f; if (!f) return; const tr = e.target.closest("tr");
+    let v = e.target.value.trim(); if (f === "pan") v = v.toUpperCase();
+    if (key === "k") { const k = tr.dataset.k; R.state.challans[k] = { ...(R.state.challans[k] || {}), [f]: v }; }
+    else { const i = +tr.dataset[key]; R.state[list][i][f] = v; }
+    rSaveState(); rRun();
+  });
+  $(tableId).addEventListener("click", e => { const i = e.target.dataset.del; if (i == null) return; R.state[list].splice(+i, 1); rSaveState(); rRun(); });
+}
+onTableInput("rCh", null, "k"); onTableInput("rOld", "older", "o"); onTableInput("rNil", "nil", "n");
+$("rOldAdd").addEventListener("click", () => { R.state.older.push({ bsr: defBsr() }); rSaveState(); rRun(); });
+$("rNilAdd").addEventListener("click", () => { const mk = R.months.length ? R.months[R.months.length - 1].mk : 0; R.state.nil.push({ code: "1027", entity: "Non FC", remark: "A", tax: 0, date: mk ? `${Math.floor(mk / 100)}-${String(mk % 100).padStart(2, "0")}-01` : "" }); rSaveState(); rRun(); });
+$("rReconIn").addEventListener("input", e => { R.state.recon = e.target.value; rSaveState(); rRecon(); });
+$("rDl").addEventListener("click", async () => { if (!R.ret || !R.tpl) return; $("rDlMsg").textContent = "Preparing file"; save(`Form140_Saral_Q${R.ret.quarter}.xlsx`, await writeReturn(R.tpl.slice(0), R.ret), "rDlMsg"); });
+$("rDlRev").addEventListener("click", async () => { if (!R.ret) return; save(`Form140_Q${R.ret.quarter}_Review.xlsx`, await returnReviewWorkbook(R.ret), "rDlMsg"); });
+
+/* ---------- masters ---------- */
+function drawMaster() {
+  const q = $("sq").value.trim().toLowerCase();
+  const list = master.suppliers.map((s, i) => [s, i]).filter(([s]) => !q || s[0].toLowerCase().includes(q) || (s[1] || "").toLowerCase().includes(q)).sort((a, b) => a[0][0].localeCompare(b[0][0]));
+  $("sCount").textContent = master.suppliers.length + " suppliers";
+  $("sTab").innerHTML = `<thead><tr><th>Supplier</th><th>PAN</th><th></th></tr></thead><tbody>${list.slice(0, 400).map(([s, i]) => `<tr><td>${esc(s[0])}</td><td><input class="in" maxlength="10" value="${esc(s[1])}" data-si="${i}" aria-label="PAN for ${esc(s[0])}" style="width:122px"></td><td><button class="btn btn-sm" data-del="${i}" type="button">Remove</button></td></tr>`).join("")}${list.length > 400 ? `<tr><td colspan="3" class="muted sm">${list.length - 400} more, search to narrow</td></tr>` : ""}</tbody>`;
+  $("pTab").innerHTML = `<thead><tr><th>Project</th><th>Entity</th><th>Own bank</th></tr></thead><tbody>${master.projects.map((p, i) => `<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${p[1] === "Non FC" ? `<input type="checkbox" data-pi="${i}" ${p[2] ? "checked" : ""} aria-label="Own bank for ${esc(p[0])}" style="width:20px;height:20px;accent-color:var(--accent)">` : ""}</td></tr>`).join("")}</tbody>`;
+  syncPill();
+}
+let mSaving = Promise.resolve();
+function saveMaster(note) {
+  drawMaster(); if (M.res) mRun(); if (R.months.length) rRun();
+  if (!db) { const ok = lsSet("master", { suppliers: master.suppliers, projects: master.projects }); $("mastMsg").textContent = ok ? (note || "Saved") + ". Saved in this browser." : "Changes last for this session; download the master to keep them."; return; }
+  const sup = { list: master.suppliers.map(s => ({ n: s[0], p: s[1] || "" })) }, pro = { list: master.projects.map(p => ({ n: p[0], e: p[1], own: !!p[2] })) };
+  mSaving = mSaving.then(async () => { try { await db.doc("master/suppliers").set(sup); await db.doc("master/projects").set(pro); $("mastMsg").textContent = (note || "Saved") + ". Saved for everyone using this app."; } catch (e) { $("mastMsg").textContent = "Could not save the master: " + (e && e.message || e); } });
+}
+/* ---------- PAN conflicts ---------- */
+function recordConflict(key, name, existingPan, newPan, src) {
+  let c = panConflicts.find(x => x.key === key);
+  if (!c) { c = { key, n: baseName(name), cands: [], srcs: {} }; panConflicts.push(c); }
+  if (existingPan && PAN_RE.test(existingPan) && !c.cands.includes(existingPan)) c.cands.push(existingPan);
+  if (newPan && PAN_RE.test(newPan) && !c.cands.includes(newPan)) c.cands.push(newPan);
+  if (src && newPan) c.srcs[newPan] = src;
+}
+function drawConflicts() {
+  const box = $("pcBox"); box.classList.toggle("hide", !panConflicts.length);
+  if (!panConflicts.length) { $("pcRows").innerHTML = ""; return; }
+  $("pcMsg").textContent = panConflicts.length + (panConflicts.length > 1 ? " suppliers" : " supplier") + " seen with more than one PAN";
+  $("pcRows").innerHTML = panConflicts.map((c, i) => {
+    const cur = (master.suppliers.find(s => keyOf(s[0]) === c.key) || [])[1] || "";
+    const srcs = [...new Set(Object.values(c.srcs))].filter(Boolean);
+    const btns = c.cands.map(p => `<button class="btn btn-sm ${p === cur ? "btn-accent" : ""}" data-pc="${i}" data-pan="${esc(p)}" type="button">${p === cur ? "Keep " : "Use "}${esc(p)}</button>`).join(" ");
+    return `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><div><b>${esc(c.n)}</b>${srcs.length ? `<br><span class="muted sm">also seen in ${esc(srcs.join(", "))}</span>` : ""}</div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${btns} <button class="btn btn-sm" data-pcd="${i}" type="button">Dismiss</button></div></div>`;
+  }).join("");
+}
+let pcSaving = Promise.resolve();
+function savePanConflicts() {
+  const body = { list: panConflicts.map(c => ({ n: c.n, key: c.key, cands: c.cands, srcs: c.srcs })) };
+  if (!db) { lsSet("panConflicts", body); return; }
+  pcSaving = pcSaving.then(async () => { try { await db.doc("master/panConflicts").set(body); } catch (e) {} });
+}
+function parseConflicts(l) { return (l || []).map(c => ({ n: String(c.n || ""), key: String(c.key || keyOf(c.n || "")), cands: (c.cands || []).map(String).filter(p => PAN_RE.test(p)), srcs: c.srcs || {} })).filter(c => c.cands.length > 1); }
+async function loadPanConflicts() {
+  if (!db) { panConflicts = parseConflicts((lsGet("panConflicts") || {}).list); return; }
+  try { const s = await db.doc("master/panConflicts").get(); if (s.exists) panConflicts = parseConflicts(s.data().list); } catch (e) {}
+}
+$("pcRows").addEventListener("click", e => {
+  const use = e.target.closest("[data-pc]"), dis = e.target.closest("[data-pcd]");
+  if (use) {
+    const c = panConflicts[+use.dataset.pc], pan = use.dataset.pan;
+    const s = master.suppliers.find(x => keyOf(x[0]) === c.key);
+    if (s) s[1] = pan; else master.suppliers.push([c.n, pan]);
+    panConflicts.splice(+use.dataset.pc, 1); savePanConflicts(); drawConflicts(); saveMaster("PAN set for " + c.n);
+  } else if (dis) { panConflicts.splice(+dis.dataset.pcd, 1); savePanConflicts(); drawConflicts(); }
+});
+$("sq").addEventListener("input", drawMaster);
+$("sTab").addEventListener("change", e => { const i = e.target.dataset.si; if (i == null) return; const v = e.target.value.trim().toUpperCase(); if (v && !PAN_RE.test(v)) { e.target.classList.add("err"); return; } master.suppliers[+i][1] = v; saveMaster("PAN updated"); });
+$("sTab").addEventListener("click", e => { const i = e.target.dataset.del; if (i == null) return; master.suppliers.splice(+i, 1); saveMaster("Supplier removed"); });
+$("sAdd").addEventListener("click", () => { const n = $("sn").value.trim(), p = $("sp").value.trim().toUpperCase(); if (!n) return; if (p && !PAN_RE.test(p)) { $("sp").classList.add("err"); return; } master.suppliers = master.suppliers.filter(s => keyOf(s[0]) !== keyOf(n)); master.suppliers.push([baseName(n), p]); $("sn").value = $("sp").value = ""; $("sp").classList.remove("err"); saveMaster("Supplier added"); });
+$("pTab").addEventListener("change", e => { const i = e.target.dataset.pi; if (i == null) return; master.projects[+i][2] = e.target.checked; saveMaster("Project updated"); });
+$("pAdd").addEventListener("click", () => { const n = $("pn").value.trim(); if (!n) return; master.projects.push([n, $("pe").value, false]); $("pn").value = ""; saveMaster("Project added"); });
+$("mExp").addEventListener("click", async () => save("TDS_Master.xlsx", await masterWorkbook(master), "mastMsg"));
+$("mImp").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { const b = await readBook(await f.arrayBuffer()); const m = masterFromSheets({ Suppliers: await b.aoa("Suppliers"), Projects: await b.aoa("Projects") }); if (!m.suppliers.length) throw new Error("no Suppliers sheet found");
+    panConflicts = []; const seenK = new Map(), sup = [];
+    for (const [n, p] of m.suppliers) { const k = keyOf(n); const first = seenK.get(k);
+      if (first) { if (p && PAN_RE.test(p)) { if (!first[1]) first[1] = p; else if (first[1] !== p) recordConflict(k, first[0], first[1], p, f.name); } continue; }
+      const row = [n, p]; seenK.set(k, row); sup.push(row); }
+    m.suppliers = sup; master = m; savePanConflicts(); drawConflicts(); saveMaster(`Imported ${m.suppliers.length} suppliers`); }
+  catch (err) { $("mastMsg").textContent = "Could not import: " + err.message; }
+});
+dropZone("lDrop", "lPick", async files => {
+  const have = new Set(master.suppliers.map(s => keyOf(s[0]))); let added = 0, seen = 0, clash = 0;
+  for (const f of files) { try { for (const [n, p] of await learnFromBook(await readBook(await f.arrayBuffer()))) { seen++; const k = keyOf(n);
+    if (have.has(k)) { const s = master.suppliers.find(x => keyOf(x[0]) === k); if (s && !s[1]) { s[1] = p; added++; } else if (s && s[1] !== p) { recordConflict(k, s[0], s[1], p, f.name); clash++; } continue; }
+    have.add(k); master.suppliers.push([n, p]); added++; } } catch (e) { $("lMsg").textContent = f.name + ": " + e.message; } }
+  $("lMsg").textContent = `${seen} names with PAN read, ${added} added to the master` + (clash ? `, ${clash} PAN conflict${clash > 1 ? "s" : ""} to review above` : "") + ".";
+  if (clash) { savePanConflicts(); drawConflicts(); }
+  if (added) saveMaster(`Learnt ${added} PANs`);
+});
+
+/* ---------- restore after a refresh ----------
+   Feeds every saved file back through the same readers used on drop. */
+async function restoreFiles() {
+  for (const [k, v] of await FS.all()) {
+    if (!v || !v.buf) continue;
+    if (k.startsWith("m:")) await addGlDump(v.name, v.buf, false);
+    else if (k === "r:prev") await addPrevReturn(v.name, v.buf, false);
+    else if (k.startsWith("r:m:")) await addMonthWorking(v.name, v.buf, false);
+  }
+  R.months.sort((a, b) => a.mk - b.mk); mFiles(); rFiles();
+}
+
+/* ---------- Data Management: what is saved ---------- */
+async function drawStorage() {
+  const kb = n => (n / 1024 < 1024 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB");
+  const row = (l, v) => `<div class="st-row"><span>${l}</span><span class="muted">${v}</span></div>`;
+  $("stWhere").textContent = db ? "Shared Claude copy" : LS ? "This browser" : "This session only";
+  const files = (await FS.all()).filter(([, v]) => v && v.buf).map(([k, v]) => row(k.startsWith("m:") ? "GL dump, " + esc(k.slice(2)) : k === "r:prev" ? "Last quarter's Saral file" : "Monthly working, " + monthName(+k.slice(4)), esc(v.name) + " &middot; " + kb(v.buf.byteLength)));
+  const qs = LS ? Object.keys(LS).filter(k => k.startsWith("tdsdesk:returns:")).map(k => k.slice(16)) : [];
+  $("stList").innerHTML = row("Supplier master", `${master.suppliers.length} suppliers, ${master.projects.length} projects` + (db ? " (shared)" : ""))
+    + row("PAN conflicts to review", String(panConflicts.length))
+    + (files.length ? files.join("") : row("Saved files", "none yet"))
+    + row("Challan details saved", qs.length ? esc(qs.join(", ")) : (db ? "kept in the shared copy" : "none yet"));
+}
+
+/* ---------- Reset all data ----------
+   Opens a dialog; the reset runs only after the user types RESET. It removes every
+   tdsdesk key from localStorage and deletes the IndexedDB file store, then reloads. */
+$("resetBtn").addEventListener("click", () => { $("resetTxt").value = ""; $("resetGo").disabled = true; $("resetDlg").showModal(); $("resetTxt").focus(); });
+$("resetTxt").addEventListener("input", e => { $("resetGo").disabled = e.target.value.trim().toUpperCase() !== "RESET"; });
+$("resetDlg").addEventListener("close", async () => { if ($("resetDlg").returnValue === "go") await resetAll(); });
+async function resetAll() {
+  if (LS) for (const k of Object.keys(LS)) if (k.startsWith("tdsdesk:")) LS.removeItem(k);
+  await FS.clear();
+  history.replaceState(null, "", location.pathname + location.search);
+  location.reload();
+}
+
+/* ---------- start ----------
+   Draw empty screens first, then load the master (shared db in Claude, browser
+   storage elsewhere), restore saved files and rebuild the working and return. */
+drawMaster(); drawConflicts(); mFiles();
+async function startLocal() {
+  const m = lsGet("master");
+  if (m && m.suppliers) master = { suppliers: m.suppliers.map(s => [String(s[0] ?? ""), String(s[1] ?? "")]), projects: (m.projects || []).map(p => [String(p[0] ?? ""), String(p[1] ?? "FCRA"), !!p[2]]) };
+  await loadPanConflicts();
+  $("mastMsg").textContent = master.suppliers.length ? "Supplier PAN list and projects, saved in this browser on this device." : "Import TDS_Master.xlsx to start. It is saved in this browser, on this device only, never uploaded.";
+  drawMaster(); drawConflicts(); syncPill();
+  await restoreFiles();
+  if (M.dumps.length) mRun();
+  if (R.months.length) { R.docId = ""; await rLoadState(); rRun(); }
+}
+(async () => {
+  const cl = window.claude;
+  if (!cl || !cl.use) { await startLocal(); return; }
+  cl.use("downloads").then(d => { dl = d; });
+  db = await cl.use("db");
+  if (!db) { await startLocal(); return; }
+  const timer = setTimeout(() => { $("mastMsg").textContent = "The shared master is taking long to load. You can still drop files; PANs fill in once it loads."; }, 10000);
+  try {
+    const [s, p] = await Promise.all([db.doc("master/suppliers").get(), db.doc("master/projects").get()]);
+    clearTimeout(timer);
+    const sl = s.exists ? (s.data().list || []) : [], pl = p.exists ? (p.data().list || []) : [];
+    master = { suppliers: sl.map(x => [String(x.n ?? ""), String(x.p ?? "")]), projects: pl.map(x => [String(x.n ?? ""), String(x.e ?? "FCRA"), !!x.own]) };
+    $("mastMsg").textContent = master.suppliers.length ? "Supplier PAN list and projects, shared by everyone using this app." : "The master is empty. Import TDS_Master.xlsx or learn PANs from files.";
+  } catch (e) { clearTimeout(timer); $("mastMsg").textContent = "Could not load the shared master: " + (e && e.message || e); }
+  await loadPanConflicts(); drawMaster(); drawConflicts(); await restoreFiles(); if (M.dumps.length) mRun(); if (R.months.length) { R.docId = ""; await rLoadState(); rRun(); }
+})();
+}
+</script>
+</body>
+</html>
