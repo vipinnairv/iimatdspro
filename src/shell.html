@@ -129,6 +129,15 @@ input.in[type=date]{min-width:136px}
 .note-g{background:var(--accent-soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
 .list{max-height:460px;overflow:auto}
 .warnbox{margin-top:12px;padding:10px 14px;border:1px solid #e8b27a;border-left:4px solid var(--primary);background:#fff6ec;border-radius:8px;font-size:13px;line-height:1.5}
+.pt{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px;background:var(--surface)}
+.pt-done{opacity:.7}
+.pt-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.pt-act{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pt-act .btn{min-height:30px;padding:4px 10px;font-size:12.5px}
+.pt-list{margin:8px 0 0;padding-left:18px;font-size:13px}
+.pt-v{margin-top:10px;overflow-x:auto}
+.vtab{font-size:12.5px;width:100%}
+.vtab td,.vtab th{vertical-align:top}
 .credit{max-width:1240px;margin:8px auto 0;padding:16px max(3vw,14px) 28px;border-top:1px solid var(--line);color:var(--ink-3);font-size:12px;display:flex;flex-direction:column;gap:6px}
 .credit b{color:var(--ink-2)}
 .credit a{color:var(--primary);text-decoration:none;font-weight:600}.credit a:hover{text-decoration:underline}
@@ -297,7 +306,7 @@ input.in[type=date]{min-width:136px}
       <li>Open <b>TDS Monthly Working</b> and drop both GL dumps on the drop area, or click it to choose them. The app works out which file is FCRA and which is Non FC.</li>
       <li>Read the cards at the top: total TDS for the month, the FCRA and Non FC split, salary, and the <b>Difference with GL</b>. A difference of nil means the working ties to the TDS ledgers.</li>
       <li>If a <b>New suppliers</b> card shows, type each PAN and click save. They go into the master and the working updates.</li>
-      <li>Open <b>Review, Points to check</b> and clear each point: missing PAN, taxable value not found in the narration, rate not matching the PAN type, duplicate invoice numbers, reversals.</li>
+      <li>Open <b>Review, Points to check</b> and clear each point: missing PAN, taxable value not found in the narration, rate not matching the PAN type, duplicate invoice numbers, reversals. Click <b>View voucher</b> to see every GL line of that JV or invoice, with the party, supplier, cost centre and narration. Then click <b>Accept</b> if the line is right (its points are marked as checked) or <b>Remove</b> to take the line out of the working, for example a double booking. Undo puts it back. Your choices are saved in this browser and show on the Exceptions sheet; a removed line shows as a difference in the GL reconciliation.</li>
       <li>Use <b>All TDS lines</b> to see every line, and <b>GL reconciliation</b> to see each TDS ledger against the working.</li>
       <li>Pay the challans listed under <b>Challans to pay</b>, one for each entity and nature, before the 7th. Salary TDS goes under code 1002 in the Other than Corporate challan.</li>
       <li>Click <b>Download working</b> and keep the file. It is the input for the quarterly return.</li>
@@ -516,7 +525,9 @@ function mFiles() {
 }
 /* Reversal choices confirmed on this page, kept in the browser. */
 M.revChoice = lsGet("revChoices") || {};
-function mRun() { if (!M.dumps.length) return; M.res = buildWorking(M.dumps, master, M.revChoice); mRender(); }
+/* Accept / Remove decisions from the Points to check review, kept in the browser. */
+M.decide = lsGet("lineDecisions") || {};
+function mRun() { if (!M.dumps.length) return; M.res = buildWorking(M.dumps, master, M.revChoice, M.decide); mRender(); }
 /* One line per reversal entry, with the possible deductions to net it into. The
    automatic match is preselected; Confirm saves the choice and rebuilds. */
 function mRevs() {
@@ -538,7 +549,7 @@ $("mRevRows").addEventListener("click", e => {
 });
 function mRender() {
   const res = M.res, rows = res.rows, T = sum(rows, r => r.amt), F = sum(rows.filter(r => r.entity === "FCRA"), r => r.amt);
-  const diff = sum(res.gl, x => x.cr - x.rev) - T, nx = sum(rows, r => r.flags.length), sal = sum(rows.filter(r => r.code === "1002"), r => r.amt);
+  const diff = sum(res.gl, x => x.cr - x.rev) - T, nx = sum(rows.filter(r => !r.accepted), r => r.flags.length), sal = sum(rows.filter(r => r.code === "1002"), r => r.amt);
   const nm = MONTHS[(res.mk % 100) % 12];
   $("mStats").innerHTML = [["TDS for " + res.month, inr(T), rows.length + " lines, due by 7 " + nm, ""], ["FCRA", inr(F), "", "st-i"], ["Non FC", inr(T - F), "", "st-t"], ["Salary (1002)", inr(sal), "both entities", "st-i"], ["Difference with GL", inr(diff), diff === 0 ? "ties to the TDS ledgers" : "check the GL reconciliation", diff === 0 ? "st-g" : "st-d"], ["Points to check", String(nx), nx ? "see Review" : "none", nx ? "st-d" : "st-g"]]
     .map(([l, v, s, c]) => `<div class="stat ${c}"><span>${esc(l)}</span><strong>${esc(v)}</strong>${s ? `<small>${esc(s)}</small>` : ""}</div>`).join("");
@@ -556,8 +567,17 @@ function mView() {
   for (const b of $("mTabs").children) b.setAttribute("aria-pressed", b.dataset.v === M.view);
   const rows = M.res.rows; let h;
   if (M.view === "x") {
-    const xs = []; rows.forEach((r, k) => r.flags.forEach(f => xs.push([k + 2, r, f])));
-    h = xs.length ? `<table class="stack"><thead><tr><th>Row</th><th>Voucher</th><th>Supplier</th><th class="num">TDS</th><th>Point to check</th></tr></thead><tbody>${xs.map(([k, r, f]) => `<tr><td>${k}</td><td>${esc(r.vno)}</td><td>${esc(r.sup)}</td><td class="num">${inr(r.amt)}</td><td>${esc(f)}</td></tr>`).join("")}</tbody></table>` : `<p class="card-body">No exceptions. Every line has a PAN, a taxable value from the narration and a section code.</p>`;
+    /* one block per working line with points to check: the points, the full
+       voucher on demand, and Accept / Remove (Undo puts it back) */
+    const vt = (r) => { const ls = M.res.vouchers[r.entity + "|" + r.vno] || [];
+      return `<table class="vtab"><thead><tr><th>Date</th><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Party</th><th>Supplier</th><th>Cost centre</th><th>Supplier invoice</th><th>Narration / Remarks</th></tr></thead><tbody>${ls.map(o => `<tr><td style="white-space:nowrap">${fmtDate(o.dt)}</td><td>${esc(o.acc)}</td><td class="num">${o.dr ? inr(o.dr) : ""}</td><td class="num">${o.cr ? inr(o.cr) : ""}</td><td>${esc(o.party)}${o.ptype ? `<br><span class="muted sm">${esc(o.ptype)}</span>` : ""}</td><td>${esc(o.supplier)}</td><td>${esc(o.cc)}</td><td>${esc(o.inv)}</td><td class="sm">${esc(o.rem)}</td></tr>`).join("")}</tbody></table>`; };
+    const blk = (r, k, removed) => {
+      const st = removed ? `<span class="pill p-stop">Removed</span>` : r.accepted ? `<span class="pill p-ok">Accepted</span>` : `<span class="pill p-warn">Open</span>`;
+      const act = removed || r.accepted ? `<button type="button" class="btn" data-act="undo" data-k="${esc(r.key)}">Undo</button>` : `<button type="button" class="btn" data-act="accept" data-k="${esc(r.key)}">Accept</button><button type="button" class="btn" data-act="remove" data-k="${esc(r.key)}">Remove</button>`;
+      return `<div class="pt${r.accepted || removed ? " pt-done" : ""}"><div class="pt-head"><div><b>${esc(r.vno)}</b> <span class="muted sm">${fmtDate(r.dt)}${removed ? "" : " &middot; row " + k}</span><br>${esc(r.sup || "")} &middot; ${esc(r.entity)} &middot; ${esc(r.code || "")} &middot; TDS Rs ${inr(r.amt)}</div><div class="pt-act">${st}<button type="button" class="btn" data-act="view">View voucher</button>${act}</div></div>${r.flags.length ? `<ul class="pt-list">${r.flags.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}<div class="pt-v hide">${vt(r)}</div></div>`; };
+    const open = rows.map((r, k) => [r, k + 2]).filter(([r]) => r.flags.length);
+    const rm = M.res.removed || [];
+    h = open.length || rm.length ? `<div class="card-body">${open.filter(([r]) => !r.accepted).map(([r, k]) => blk(r, k)).join("")}${open.filter(([r]) => r.accepted).map(([r, k]) => blk(r, k)).join("")}${rm.length ? `<h3 class="sm" style="margin:16px 0 6px">Removed from the working</h3>` + rm.map(r => blk(r, 0, true)).join("") : ""}</div>` : `<p class="card-body">No exceptions. Every line has a PAN, a taxable value and a rate that fits.</p>`;
   } else if (M.view === "l") {
     h = `<table><thead><tr><th>Entity</th><th>Date</th><th>Voucher</th><th>Supplier</th><th>PAN</th><th>Code</th><th>Project</th><th class="num">Taxable</th><th class="num">Rate</th><th class="num">TDS</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.entity)}</td><td style="white-space:nowrap">${fmtDate(r.dt)}</td><td>${esc(r.vno)}</td><td>${esc(r.sup)}</td><td>${esc(r.pan)}</td><td>${esc(r.code)}</td><td>${esc(r.proj)}</td><td class="num">${inr(r.tv)}</td><td class="num">${r.rate == null ? "" : r2(r.rate * 100) + "%"}</td><td class="num">${inr(r.amt)}</td></tr>`).join("")}</tbody></table>`;
   } else {
@@ -565,6 +585,16 @@ function mView() {
   }
   $("mView").innerHTML = h;
 }
+/* Points to check: View voucher toggles the GL lines; Accept, Remove and Undo save
+   the decision and rebuild the working. */
+$("mView").addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  if (b.dataset.act === "view") { const v = b.closest(".pt").querySelector(".pt-v"); v.classList.toggle("hide"); b.textContent = v.classList.contains("hide") ? "View voucher" : "Hide voucher"; return; }
+  const k = b.dataset.k;
+  if (b.dataset.act === "remove" && !confirm("Remove this TDS line from the working? It will show as a difference in the GL reconciliation. You can undo it.")) return;
+  if (b.dataset.act === "undo") delete M.decide[k]; else M.decide[k] = b.dataset.act;
+  lsSet("lineDecisions", M.decide); mRun();
+});
 $("mTabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b && M.res) { M.view = b.dataset.v; mView(); } });
 $("mDl").addEventListener("click", async () => { if (!M.res) return; $("mMsg").textContent = "Preparing file"; save(`TDS_Working_${M.res.month.replace(" ", "_")}.xlsx`, await makeWorkbook(M.res), "mMsg"); });
 $("mPanSave").addEventListener("click", () => {

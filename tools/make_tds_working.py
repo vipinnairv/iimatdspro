@@ -244,8 +244,6 @@ def build_rows(df, entity, sup_master, projects, own_bank, new_sups):
 
         cc = r["Cost Center"] if pd.notna(r["Cost Center"]) else (v["Cost Center"].dropna().iloc[0] if v["Cost Center"].notna().any() else "")
         proj, unmapped = project_of(cc, [p for p in projects if p[1] == entity] or projects)
-        if unmapped:
-            flags.append(f"Project not in master, taken from cost centre '{cc}'")
         if entity == "FCRA":
             paid = "FCRA"
         else:
