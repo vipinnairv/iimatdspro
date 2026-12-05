@@ -337,7 +337,7 @@ input.in[type=date]{min-width:136px}
     <ol class="steps">
       <li><b>Difference with GL is not nil</b>: open GL reconciliation and look for a reversal or a TDS line booked to an unusual ledger.</li>
       <li><b>A challan PDF shows No match</b>: first check that the supplier master is loaded in Data Management. A working made without the master has no PANs, so every line is counted as Other than Corporate and the Corporate challans cannot match. Once the master is loaded the PANs are filled in by supplier name. Also check that the right month's working is loaded and that the challan amount equals that row's TDS plus any salary.</li>
-      <li><b>A reversal entry</b> (a debit on a TDS ledger, other than the monthly payment) is netted into the original deduction by itself when the app can tell which one: the narration names the original voucher (for example "reversed against JV-715"), or the reversal has the same supplier, or only one deduction has exactly that amount. The original line then shows the reduced TDS with a note, and the reversal line stays at nil with a note. If it cannot tell, the line is flagged with the possible matches; write the original voucher number in the ERPNext narration of the reversal JV and drop the GL dumps again.</li>
+      <li><b>A reversal entry</b> (a debit on a TDS ledger, other than the monthly payment) is netted into the original deduction by itself when the app can tell which one: the narration names the original voucher (for example "reversed against JV-715"), or the reversal has the same supplier (from Party, or from the Supplier column when Party is blank; with several deductions to that supplier the latest one is taken and marked please confirm), or only one deduction has exactly that amount. The original line then shows the reduced TDS with a note, and the reversal line stays at nil with a note. If it cannot tell, the line is flagged with the possible matches; make sure the GL report includes the Supplier column, or write the original voucher number in the narration of the reversal JV, and drop the GL dumps again.</li>
       <li><b>A point says PAN taken from a similar name</b>: the supplier's name in ERPNext differs a little from the master (for example Pvt Ltd against Private Limited, a missing &amp;, a small typo), so the app used the closest master name. Check that it is the same party. If it is, add the ERPNext name with the same PAN in Data Management so it matches exactly next time.</li>
       <li><b>A supplier has no PAN</b>: give it once in the working or in Data Management; every later month picks it up.</li>
       <li><b>Everything disappeared</b>: browser data was cleared. Import the master again from your backup and drop the files again.</li>
@@ -682,7 +682,10 @@ function buildWorking(dumps, master) {
       if (!amt) continue;
       const withParty = v.filter(o => o.Party != null && o.Party !== "");
       const sp = withParty.filter(o => String(o["Party Type"]) === "Supplier");
-      const supplier = String(((sp.length ? sp : withParty)[0] || {}).Party ?? "");
+      /* Party first; a Journal Entry may leave Party blank and name the supplier in
+         its own Supplier column, as reversal JVs do, so that is read next. */
+      const supCol = v.find(o => o.Supplier != null && String(o.Supplier).trim() !== "");
+      const supplier = String(((sp.length ? sp : withParty)[0] || {}).Party ?? (supCol ? supCol.Supplier : "") ?? "");
       const cc = r["Cost Center"] || (v.find(o => o["Cost Center"]) || {})["Cost Center"] || "";
       const [proj, unm] = projectOf(cc, projList);
       if (unm) flags.push(`Project not in master, taken from cost centre '${cc}'`);
@@ -991,7 +994,8 @@ function netReversals(rows) {
     if (byRef.length) { hit = pick(byRef); how = "voucher named in the narration"; }
     if (!hit && !byRef.length && rv.sup) {
       const k = keyOf(rv.sup), same = pool.filter(c => keyOf(c.sup) === k);
-      hit = pick(same.filter(c => c.amt === need)) || pick(same) || latest(same); how = "same supplier";
+      hit = pick(same.filter(c => c.amt === need)) || pick(same); how = "same supplier";
+      if (!hit && same.length) { hit = latest(same); how = `same supplier, latest of ${same.length} deductions before the reversal, please confirm`; }
     }
     if (!hit && !byRef.length && !rv.sup) { hit = pick(pool.filter(c => c.amt === need)); how = "same amount"; }
     if (!hit) {

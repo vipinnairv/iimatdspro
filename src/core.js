@@ -282,7 +282,10 @@ function buildWorking(dumps, master) {
       if (!amt) continue;
       const withParty = v.filter(o => o.Party != null && o.Party !== "");
       const sp = withParty.filter(o => String(o["Party Type"]) === "Supplier");
-      const supplier = String(((sp.length ? sp : withParty)[0] || {}).Party ?? "");
+      /* Party first; a Journal Entry may leave Party blank and name the supplier in
+         its own Supplier column, as reversal JVs do, so that is read next. */
+      const supCol = v.find(o => o.Supplier != null && String(o.Supplier).trim() !== "");
+      const supplier = String(((sp.length ? sp : withParty)[0] || {}).Party ?? (supCol ? supCol.Supplier : "") ?? "");
       const cc = r["Cost Center"] || (v.find(o => o["Cost Center"]) || {})["Cost Center"] || "";
       const [proj, unm] = projectOf(cc, projList);
       if (unm) flags.push(`Project not in master, taken from cost centre '${cc}'`);
@@ -591,7 +594,8 @@ function netReversals(rows) {
     if (byRef.length) { hit = pick(byRef); how = "voucher named in the narration"; }
     if (!hit && !byRef.length && rv.sup) {
       const k = keyOf(rv.sup), same = pool.filter(c => keyOf(c.sup) === k);
-      hit = pick(same.filter(c => c.amt === need)) || pick(same) || latest(same); how = "same supplier";
+      hit = pick(same.filter(c => c.amt === need)) || pick(same); how = "same supplier";
+      if (!hit && same.length) { hit = latest(same); how = `same supplier, latest of ${same.length} deductions before the reversal, please confirm`; }
     }
     if (!hit && !byRef.length && !rv.sup) { hit = pick(pool.filter(c => c.amt === need)); how = "same amount"; }
     if (!hit) {
