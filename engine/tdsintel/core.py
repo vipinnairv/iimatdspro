@@ -1,6 +1,6 @@
 """Shared TDS logic for the scrutiny engine, written fresh in Python so it is an
 independent check on the app's own calculations, not a copy of them.
-Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved."""
+Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved."""
 import re
 from decimal import Decimal, ROUND_HALF_UP
 

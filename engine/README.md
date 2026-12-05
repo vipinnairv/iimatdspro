@@ -89,4 +89,4 @@ The first builds small workbooks with known mistakes in a temporary folder and c
 | `tests/selftest.py` | Self-test for the checks on synthetic files. |
 | `tests/challan_test.py` | Self-test for the challan reader and deductee tagging. |
 
-Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved. For CIIE Initiatives' internal use only; not for copying or redistribution.
+Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved. For use only by people the owner has shared it with; not for copying or redistribution.

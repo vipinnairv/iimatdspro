@@ -6,7 +6,7 @@ the findings text, with PANs blanked out first, never the GL dumps, the working
 or the master. Supplier names in a finding are not removed, so turn this on only
 if you accept sending those few names to the model's API. Everything else in the
 engine runs fully on your machine.
-Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved."""
+Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved."""
 import os
 import re
 

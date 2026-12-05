@@ -2,7 +2,7 @@
 Also writes docs/index.html, the same page, which GitHub Pages serves.
 GitHub Pages must be set to the docs folder on main, so only the built app
 is public and the rest of the repo (source, tools, CLAUDE.md) is not.
-Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved."""
+Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved."""
 from pathlib import Path
 here = Path(__file__).parent
 core = (here / "src" / "core.js").read_text(encoding="utf-8")

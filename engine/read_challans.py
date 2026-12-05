@@ -7,7 +7,7 @@ a text report. Changes no input file.
 Usage:
   python read_challans.py CHALLAN.pdf [CHALLAN.pdf ...] TDS_Working_*.xlsx [--out FILE] [--text FILE]
 
-Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved."""
+Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved."""
 import argparse
 import os
 import sys

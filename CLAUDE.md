@@ -9,7 +9,8 @@ App prepared by Vipin Nair for CIIE Initiatives. Proprietary, see LICENSE. The r
 * Plain, human wording. Avoid stock AI phrases (leverage, delve, robust, seamless, crucial), "not X but Y" constructions, rule-of-three lists and bold mini-header bullet stacks.
 * Excel outputs: Calibri, bold headings, no colours, formulas instead of hardcoded totals where practical, number format `#,##0;(#,##0);-`, dates `dd-mm-yyyy`.
 * UI follows the MiyeeBooks theme (repo vipinnairv/MiyeeBooks, `src/styles.css` and `src/shared/base.css`): saffron gradient top bar `#a9470a` to `#c85a08`, primary `#c05407`, India green accent `#138808`, warm ground `#f7f4f0`, Calibri, stat cards with a 4px coloured top strip, horizontal tab menu.
-* Footer and licence text: "Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved. For CIIE Initiatives' internal use only; not for copying or redistribution."
+* Do not write "CIIE Initiatives" in any UI, licence, header comment or document text (owner's instruction, 5 December 2026). The deductor name stays only where it is data (Saral deductor details, challan fixtures).
+* Footer and licence text: "Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved. For use only by people the owner has shared it with; not for copying or redistribution."
 
 ## Layout
 

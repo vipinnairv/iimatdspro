@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Self-test for the challan reader and deductee tagging. Uses receipt text fixtures and
 synthetic working rows, so it needs no real PDF. Run: python tests/challan_test.py
-Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved."""
+Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved."""
 import datetime as dt
 import os
 import sys

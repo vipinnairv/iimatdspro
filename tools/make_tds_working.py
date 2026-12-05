@@ -1,5 +1,5 @@
 """
-TDS Working builder for CIIE Initiatives
+TDS Working builder
 Reads the monthly FCRA and Non FCRA GL dumps (ERPNext Query Report export)
 and builds the TDS Working workbook.
 
