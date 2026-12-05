@@ -159,6 +159,10 @@ input.in[type=date]{min-width:136px}
   <div id="mOut" class="hide">
     <div class="stat-grid" id="mStats"></div>
     <p class="muted sm" id="mMsg"></p>
+    <div class="card hide" id="mRevBox" style="border-left:4px solid var(--primary)">
+      <div class="card-head"><h2 class="card-title">Reversal entries</h2></div>
+      <div class="card-body"><p class="muted sm" style="margin-top:0">Each reversal is netted into the deduction chosen here. Check the one the app picked, change it if needed, and click Confirm. Your choice is saved in this browser and shows in the Reversals Netted sheet of the download.</p><div class="scroll" id="mRevRows"></div></div>
+    </div>
     <div class="card hide" id="mPanBox" style="border-left:4px solid var(--primary)">
       <div class="card-head"><h2 class="card-title">New suppliers need a PAN</h2><span class="muted sm">Saved to the master, then the working is rebuilt</span></div>
       <div class="card-body"><div id="mPanRows"></div><p style="margin-top:12px"><button class="btn btn-primary" id="mPanSave" type="button">Save PAN and rebuild</button> <span class="muted sm" id="mPanMsg"></span></p></div>
@@ -510,7 +514,28 @@ function mFiles() {
   $("mFiles").innerHTML = chip("FCRA", "FCRA GL dump") + chip("Non FC", "Non FCRA GL dump") + (M.err ? `<span class="chip bad"><b>Not read</b><span class="muted">${esc(M.err)}</span></span>` : "");
   M.err = "";
 }
-function mRun() { if (!M.dumps.length) return; M.res = buildWorking(M.dumps, master); mRender(); }
+/* Reversal choices confirmed on this page, kept in the browser. */
+M.revChoice = lsGet("revChoices") || {};
+function mRun() { if (!M.dumps.length) return; M.res = buildWorking(M.dumps, master, M.revChoice); mRender(); }
+/* One line per reversal entry, with the possible deductions to net it into. The
+   automatic match is preselected; Confirm saves the choice and rebuilds. */
+function mRevs() {
+  const rv = M.res.rows.filter(r => r.revCands);
+  $("mRevBox").classList.toggle("hide", !rv.length);
+  if (!rv.length) return;
+  $("mRevRows").innerHTML = `<table class="stack"><thead><tr><th>Reversal</th><th>Supplier</th><th class="num">Amount</th><th>Net into</th><th>Status</th><th></th></tr></thead><tbody>${rv.map(r => {
+    const need = r.revNeed || -r.amt, cur = M.revChoice[r.revKey] || r.revOf || "";
+    const opts = r.revCands.map(c => `<option value="${esc(c.vno)}"${c.vno === cur ? " selected" : ""}>${esc(c.vno)} &middot; ${esc(c.sup)} &middot; Rs ${inr(c.amt)} &middot; ${fmtDate(c.dt)}</option>`).join("");
+    const st = M.revChoice[r.revKey] ? `<span class="pill p-ok">Confirmed</span>` : r.revOf ? `<span class="pill p-warn">Matched by ${esc(r.revHow || "")}</span>` : `<span class="pill p-stop">Not netted</span>`;
+    return `<tr><td>${esc(r.vno)}<br><span class="muted sm">${fmtDate(r.dt)}</span></td><td>${esc(r.sup || "")}</td><td class="num">${inr(need)}</td><td><select class="in" data-k="${esc(r.revKey)}" aria-label="Deduction to net ${esc(r.vno)} into"><option value="">Choose a deduction</option>${opts}<option value="none"${cur === "none" ? " selected" : ""}>Keep as it is (do not net)</option></select></td><td>${st}</td><td><button type="button" class="btn" data-k="${esc(r.revKey)}">Confirm</button></td></tr>`;
+  }).join("")}</tbody></table>`;
+}
+$("mRevRows").addEventListener("click", e => {
+  const b = e.target.closest("button[data-k]"); if (!b) return;
+  const sel = [...$("mRevRows").querySelectorAll("select")].find(x => x.dataset.k === b.dataset.k);
+  if (!sel || !sel.value) return;
+  M.revChoice[b.dataset.k] = sel.value; lsSet("revChoices", M.revChoice); mRun();
+});
 function mRender() {
   const res = M.res, rows = res.rows, T = sum(rows, r => r.amt), F = sum(rows.filter(r => r.entity === "FCRA"), r => r.amt);
   const diff = sum(res.gl, x => x.cr - x.rev) - T, nx = sum(rows, r => r.flags.length), sal = sum(rows.filter(r => r.code === "1002"), r => r.amt);
@@ -524,6 +549,7 @@ function mRender() {
   $("mSlots").innerHTML = `<thead><tr><th>Entity</th><th>Nature</th><th>Codes</th><th class="num">Amount</th></tr></thead><tbody>${sl.map(s => `<tr><td>${esc(s.entity)}</td><td>${esc(s.nature)}</td><td class="sm">${CODE_ORDER.filter(k => s.secs[k]).map(k => `${k}: ${inr(s.secs[k])}`).join("<br>")}</td><td class="num"><b>${inr(s.total)}</b></td></tr>`).join("")}</tbody>`;
   $("mPanBox").classList.toggle("hide", !res.newSups.length);
   $("mPanRows").innerHTML = res.newSups.map((s, i) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(s)}</span><input class="in" type="text" maxlength="10" data-i="${i}" placeholder="PAN" aria-label="PAN for ${esc(s)}"></div>`).join("");
+  mRevs();
   $("mOut").classList.remove("hide"); $("mDl").disabled = false; mView();
 }
 function mView() {
