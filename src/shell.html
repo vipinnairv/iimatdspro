@@ -128,6 +128,7 @@ input.in[type=date]{min-width:136px}
 .note-a{background:var(--warning-soft);color:var(--warning);border:1px solid color-mix(in srgb,var(--warning) 30%,transparent)}
 .note-g{background:var(--accent-soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
 .list{max-height:460px;overflow:auto}
+.warnbox{margin-top:12px;padding:10px 14px;border:1px solid #e8b27a;border-left:4px solid var(--primary);background:#fff6ec;border-radius:8px;font-size:13px;line-height:1.5}
 .credit{max-width:1240px;margin:8px auto 0;padding:16px max(3vw,14px) 28px;border-top:1px solid var(--line);color:var(--ink-3);font-size:12px;display:flex;flex-direction:column;gap:6px}
 .credit b{color:var(--ink-2)}
 .credit a{color:var(--primary);text-decoration:none;font-weight:600}.credit a:hover{text-decoration:underline}
@@ -186,7 +187,7 @@ input.in[type=date]{min-width:136px}
     </div></div>
     <div class="card"><div class="card-head"><h2 class="card-title"><span class="step">2</span>Monthly TDS workings</h2></div><div class="card-body">
       <label class="drop" id="rDrop2" for="rPick2"><span><b>Drop the three monthly workings</b><span class="muted sm">Files downloaded from this app, or your earlier TDS Working files.</span></span></label>
-      <input type="file" id="rPick2" accept=".xlsx" multiple class="hide"><div class="files" id="rFiles2"></div>
+      <input type="file" id="rPick2" accept=".xlsx" multiple class="hide"><div class="files" id="rFiles2"></div><div id="rPanWarn"></div>
     </div></div>
   </div>
   <div class="card"><div class="card-head"><h2 class="card-title"><span class="step">3</span>Challans paid</h2><span class="muted sm" id="rChMsg">Load the monthly workings to see the challans needed</span></div>
@@ -335,7 +336,7 @@ input.in[type=date]{min-width:136px}
   <div class="card gsec" id="g-help"><div class="card-head"><h2 class="card-title">When something looks wrong</h2></div><div class="card-body">
     <ol class="steps">
       <li><b>Difference with GL is not nil</b>: open GL reconciliation and look for a reversal or a TDS line booked to an unusual ledger.</li>
-      <li><b>A challan PDF shows No match</b>: check that the right month's working is loaded and that the challan amount equals that row's TDS plus any salary.</li>
+      <li><b>A challan PDF shows No match</b>: first check that the supplier master is loaded in Data Management. A working made without the master has no PANs, so every line is counted as Other than Corporate and the Corporate challans cannot match. Once the master is loaded the PANs are filled in by supplier name. Also check that the right month's working is loaded and that the challan amount equals that row's TDS plus any salary.</li>
       <li><b>A supplier has no PAN</b>: give it once in the working or in Data Management; every later month picks it up.</li>
       <li><b>Everything disappeared</b>: browser data was cleared. Import the master again from your backup and drop the files again.</li>
     </ol>
@@ -463,6 +464,8 @@ function go(p) {
   if (location.hash !== "#" + p) history.replaceState(null, "", "#" + p);
   lsSet("page", p);
   if (p === "data") drawStorage();
+  /* the master may have changed on another page, so refill PANs and rebuild */
+  if (p === "ret" && typeof R !== "undefined" && R.months && R.months.length) { rFiles(); R.sig = null; rRun(); }
 }
 $("menu").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { go(b.dataset.p); window.scrollTo(0, 0); } });
 document.addEventListener("click", e => {
@@ -586,7 +589,7 @@ async function readChallanPdfs(files) {
     if (!p.ok) { lines.push([esc(f.name), "p-stop", "Not a challan", "No challan number or amount found in this PDF."]); continue; }
     const slot = matchChallanSlot(p, slots);
     const tanWarn = p.tan && p.tan !== "AHMC02851C" ? ` The receipt TAN is ${esc(p.tan)}, not AHMC02851C.` : "";
-    if (!slot) { lines.push([esc(p.no || f.name), "p-warn", "No match", `Rs ${inr(p.total)}${p.nature ? ", " + esc(p.nature) : ""} did not match a challan in the list.${tanWarn}`]); continue; }
+    if (!slot) { lines.push([esc(p.no || f.name), "p-warn", "No match", `Rs ${inr(p.total)}${p.nature ? ", " + esc(p.nature) : ""} did not match a challan in the list.${noPanRows().length ? ` ${noPanRows().length} lines in the working have no PAN, so the Corporate split is wrong; see the note in step 2.` : ""}${tanWarn}`]); continue; }
     R.state.challans[slot.key] = { no: p.no, date: p.dateIso, bsr: p.bsr || "0180002", total: String(p.total) };
     lines.push([esc(p.no), "p-ok", "Filled", `${monthName(slot.mk)}, ${esc(slot.entity)}, ${esc(slot.nature)}, Rs ${inr(p.total)}.${tanWarn}`]);
   }
@@ -594,10 +597,19 @@ async function readChallanPdfs(files) {
   out.innerHTML = `<table class="stack"><thead><tr><th>Challan</th><th>Status</th><th>Detail</th></tr></thead><tbody>${lines.map(l => `<tr><td>${l[0]}</td><td><span class="pill ${l[1]}">${l[2]}</span></td><td class="sm">${l[3]}</td></tr>`).join("")}</tbody></table>`;
 }
 function rFiles() {
+  const np = noPanRows().length;
+  $("rPanWarn").innerHTML = np ? `<div class="warnbox"><b>${np} line${np > 1 ? "s have" : " has"} no PAN</b> in the working${master.suppliers.length ? " or the supplier master" : ", and no supplier master is loaded"}. Without a PAN the app cannot tell Corporate from Other than Corporate, so those lines are all counted as Other than Corporate and the challans will not match. Open <a href="#data" data-go="data">Data Management</a>, import the supplier master (or give the missing PANs), then come back: the PANs are filled in automatically.</div>` : "";
   $("rFiles1").innerHTML = R.prev ? `<span class="chip ok"><b>${esc(R.prev.deductor.name || "")} · TAN ${esc(R.prev.deductor.tan || "")}</b><span class="muted">${esc(R.prev.deductor.quarter || "")} ${esc(R.prev.deductor.year || "")} · ${R.prev.ded.length} deductees · ${esc(R.prevName)}</span></span>` : (R.err1 ? `<span class="chip bad"><b>Not read</b><span class="muted">${esc(R.err1)}</span></span>` : "");
   $("rFiles2").innerHTML = R.months.map(m => `<span class="chip ok"><b>${monthName(m.mk)}</b><span class="muted">${m.rows.filter(r => r.code !== "1002").length} lines · Rs ${inr(sum(m.rows.filter(r => r.code !== "1002"), r => r.amt))} · ${esc(m.name)}</span></span>`).join("") + (R.err2 ? `<span class="chip bad"><b>Not read</b><span class="muted">${esc(R.err2)}</span></span>` : "");
 }
-const allRows = () => R.months.flatMap(m => m.rows.map(r => ({ ...r })));
+/* Rows of all loaded months. A line with no PAN in the working takes the PAN
+   from the supplier master by name, because the Corporate / Other than Corporate
+   split (and so the challan match) depends on the PAN's 4th letter. */
+function masterPan(sup) { const k = keyOf(sup); const s = k && master.suppliers.find(x => keyOf(x[0]) === k); return s && s[1] ? String(s[1]).toUpperCase() : ""; }
+const fillPan = r => (r.pan || r.code === "1002" ? r : { ...r, pan: masterPan(r.sup) });
+const allRows = () => R.months.flatMap(m => m.rows.map(r => fillPan({ ...r })));
+/* Lines that still have no PAN after the master lookup (salary is not counted). */
+const noPanRows = () => allRows().filter(r => r.code !== "1002" && !r.pan);
 async function rLoadState() {
   if (!R.months.length) return;
   const mk = R.months[0].mk, id = `${taxYearOf(mk)}-Q${quarterOf(mk)}`;
