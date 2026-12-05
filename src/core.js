@@ -261,13 +261,20 @@ function glRecords(aoa) {
   return { recs, entity: nfc > recs.length / 2 ? "Non FC" : "FCRA" };
 }
 /* Builds the month's TDS working from both GL dumps: one row per TDS credit with PAN, code, taxable value, rate, project and points to check. */
-function buildWorking(dumps, master, revChoices) {
+/* Key of a working line for the user's Accept / Remove decision. */
+const lineKey = r => [r.entity, r.vno, r.account, r.amt0 ?? r.amt].join("|");
+/* decisions: { lineKey: "accept" | "remove" } from the Points to check review.
+   Accept keeps the line and marks its points as checked; Remove takes the line out
+   of the working (the GL reconciliation then shows it as a difference). */
+function buildWorking(dumps, master, revChoices, decisions) {
   const sup = supplierIndex(master.suppliers);
   const own = new Set(master.projects.filter(p => p[2] && p[1] === "Non FC").map(p => p[0]));
-  const rows = [], payRaw = [], gl = [], newSups = new Map(); let maxDt = 0;
+  const rows = [], payRaw = [], gl = [], newSups = new Map(), vouchers = {}; let maxDt = 0;
   const order = { "FCRA": 0, "Non FC": 1 };
   for (const { recs, entity } of [...dumps].sort((a, b) => order[a.entity] - order[b.entity])) {
     const byV = new Map(); for (const o of recs) { if (!byV.has(o["Voucher No"])) byV.set(o["Voucher No"], []); byV.get(o["Voucher No"]).push(o); if (o.dt > maxDt) maxDt = o.dt; }
+    /* every GL line of a voucher, for the full view in the review */
+    const keepV = vno => { const k = entity + "|" + vno; if (!vouchers[k]) vouchers[k] = (byV.get(vno) || []).map(o => ({ dt: o.dt, acc: String(o.Account ?? ""), dr: o.dr, cr: o.cr, ptype: String(o["Party Type"] ?? ""), party: String(o.Party ?? ""), supplier: String(o.Supplier ?? ""), cc: String(o["Cost Center"] ?? ""), rem: o.rem, inv: String(o["Supplier Invoice No"] ?? "") })); };
     const projs = master.projects.filter(p => p[1] === entity).map(p => p[0]);
     const projList = projs.length ? projs : master.projects.map(p => p[0]);
     const accT = new Map();
@@ -280,6 +287,7 @@ function buildWorking(dumps, master, revChoices) {
         amt = -r.dr; flags.push("Reversal entry. Net it against the original line before the quarterly return");
       } else amt = r.cr;
       if (!amt) continue;
+      keepV(r["Voucher No"]);
       const withParty = v.filter(o => o.Party != null && o.Party !== "");
       const sp = withParty.filter(o => String(o["Party Type"]) === "Supplier");
       /* Party first; a Journal Entry may leave Party blank and name the supplier in
@@ -287,8 +295,7 @@ function buildWorking(dumps, master, revChoices) {
       const supCol = v.find(o => o.Supplier != null && String(o.Supplier).trim() !== "");
       const supplier = String(((sp.length ? sp : withParty)[0] || {}).Party ?? (supCol ? supCol.Supplier : "") ?? "");
       const cc = r["Cost Center"] || (v.find(o => o["Cost Center"]) || {})["Cost Center"] || "";
-      const [proj, unm] = projectOf(cc, projList);
-      if (unm) flags.push(`Project not in master, taken from cost centre '${cc}'`);
+      const [proj] = projectOf(cc, projList);
       const paid = entity === "FCRA" ? "FCRA" : (own.has(proj) ? proj : "General");
       const invoice = v.filter(o => o.dr > 0 && !isTds(o.Account)).reduce((a, o) => a + o.dr, 0);
       const vih = String((v.find(o => o["Vendor Invoice"]) || {})["Vendor Invoice"] ?? "");
@@ -323,6 +330,13 @@ function buildWorking(dumps, master, revChoices) {
     }
     for (const [acc, [c, d]] of accT) gl.push({ entity, acc, old: sectionOf(acc), cr: c, rev: d });
   }
+  /* the user's Accept / Remove decisions, applied before reversals are netted */
+  const removed = [];
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i]; r.amt0 = r.amt; r.key = lineKey(r);
+    const d = decisions && decisions[r.key];
+    if (d === "remove") { removed.unshift(r); rows.splice(i, 1); } else if (d === "accept") r.accepted = true;
+  }
   const reversals = netReversals(rows, revChoices);
   const byInv = new Map(), byAmt = new Map();
   rows.forEach((r, i) => {
@@ -338,7 +352,7 @@ function buildWorking(dumps, master, revChoices) {
   for (const p of payRaw) { const k = [p[0], p[1], p[2], p[3], p[5]].join("\u0001"); if (pg.has(k)) pg.get(k)[4] += p[4]; else pg.set(k, [...p]); }
   gl.sort((a, b) => order[a.entity] - order[b.entity] || (a.acc < b.acc ? -1 : 1));
   const d = serialDate(maxDt || 46000);
-  return { rows, reversals, payments: [...pg.values()], gl, newSups: [...newSups.values()].sort(), month: MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear(), mk: d.getUTCFullYear() * 100 + d.getUTCMonth() + 1 };
+  return { rows, removed, vouchers, reversals, payments: [...pg.values()], gl, newSups: [...newSups.values()].sort(), month: MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear(), mk: d.getUTCFullYear() * 100 + d.getUTCMonth() + 1 };
 }
 /* Nature of a working row; salary rows are shown as Salaried. */
 const natureOf = r => r.old === "192 B" ? "Salaried" : natureOfPan(r.pan);
@@ -454,15 +468,22 @@ function makeWorkbook(res) {
   const gj = res.gl.length + 2, gs = f => sum(res.gl, f);
   g.push([B("Total"), null, null, NB(gs(x => x.cr), `SUM(D2:D${gj - 1})`), NB(gs(x => x.rev), `SUM(E2:E${gj - 1})`), NB(gs(x => x.cr - x.rev), `SUM(F2:F${gj - 1})`), NB(T, `SUM(G2:G${gj - 1})`), NB(gs(x => x.cr - x.rev) - T, `SUM(H2:H${gj - 1})`)]);
   g.push(["GL Credit and Reversals are taken from the GL dumps as values. Working column is a formula on the Detailed Working."]);
+  if ((res.removed || []).length) g.push([`Lines removed from the working by you: Rs ${sum(res.removed, r => r.amt)} (listed on the Exceptions sheet). This is the difference above.`]);
   const p0 = gj + 3;
   g[p0 - 1] = [B("TDS of earlier month paid during this month (for information, not part of this month's working)")];
   g[p0] = ["Entity", "Date", "TDS Ledger", "Voucher No", "Amount", "Narration"].map(B);
   res.payments.forEach((x, k) => { g[p0 + 1 + k] = [x[0], { v: x[1], s: 4 }, x[2], x[3], N(x[4]), x[5]]; });
   const pe2 = p0 + 1 + res.payments.length;
   g[pe2] = [B("Total"), null, null, null, NB(sum(res.payments, x => x[4]), `SUM(E${p0 + 2}:E${pe2})`)];
-  const x = [["Row in Working", "Entity", "Voucher No", "Supplier", "TDS", "Point to check"].map(B)];
-  R.forEach((r, k) => r.flags.forEach(f => x.push([k + 2, r.entity, r.vno, r.sup, N(r.amt), f])));
+  const x = [["Row in Working", "Entity", "Voucher No", "Supplier", "TDS", "Point to check", "Status"].map(B)];
+  R.forEach((r, k) => r.flags.forEach(f => x.push([k + 2, r.entity, r.vno, r.sup, N(r.amt), f, r.accepted ? "Accepted" : "Open"])));
   if (x.length === 1) x.push(["No exceptions"]);
+  const rmv = res.removed || [];
+  if (rmv.length) {
+    x.push(null, [B("Lines removed from the working by you (they show as a difference in the GL Reconciliation)")], ["Entity", "Date", "Voucher No", "Supplier", "TDS", "TDS Ledger"].map(B));
+    rmv.forEach(r => x.push([r.entity, { v: r.dt, s: 4 }, r.vno, r.sup, N(r.amt), r.account]));
+    x.push([B("Total"), null, null, null, NB(sum(rmv, r => r.amt))]);
+  }
   /* Reversals: which reversal entry was netted into which deduction, and why. */
   const rvH = ["Entity", "Reversal Voucher", "Reversal Date", "Narration of Reversal", "Supplier", "PAN", "Section Code", "Amount Reversed", "Netted into Voucher", "Original Date", "Row in Working", "TDS before", "TDS after", "Taxable before", "Taxable after", "Matched by"].map(B);
   const rv = [[B(`Reversal entries netted off for ${res.month}`)], null, rvH];
@@ -482,7 +503,7 @@ function makeWorkbook(res) {
     { name: "Summary", rows: s, widths: [10, 22, 16, 40, 14] },
     { name: "Project Summary", rows: p, widths: [10, 18, 28, 12, 12, 12, 12, 13] },
     { name: "GL Reconciliation", rows: g, widths: [10, 52, 12, 14, 14, 14, 14, 12] },
-    { name: "Exceptions", rows: x, widths: [10, 8, 22, 42, 12, 90] },
+    { name: "Exceptions", rows: x, widths: [10, 8, 22, 42, 12, 90, 10] },
     { name: "Reversals Netted", rows: rv, widths: [10, 24, 12, 50, 36, 12, 10, 13, 24, 12, 10, 12, 12, 14, 14, 60] },
   ]);
 }
