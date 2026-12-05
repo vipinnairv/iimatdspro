@@ -337,7 +337,7 @@ input.in[type=date]{min-width:136px}
     <ol class="steps">
       <li><b>Difference with GL is not nil</b>: open GL reconciliation and look for a reversal or a TDS line booked to an unusual ledger.</li>
       <li><b>A challan PDF shows No match</b>: first check that the supplier master is loaded in Data Management. A working made without the master has no PANs, so every line is counted as Other than Corporate and the Corporate challans cannot match. Once the master is loaded the PANs are filled in by supplier name. Also check that the right month's working is loaded and that the challan amount equals that row's TDS plus any salary.</li>
-      <li><b>A reversal entry</b> (a debit on a TDS ledger, other than the monthly payment) is netted into the original deduction by itself when the app can tell which one: the narration names the original voucher (for example "reversed against JV-715"), or the reversal has the same supplier (from Party, or from the Supplier column when Party is blank; with several deductions to that supplier the latest one is taken and marked please confirm), or only one deduction has exactly that amount. The original line then shows the reduced TDS with a note, and the reversal line stays at nil with a note. If it cannot tell, the line is flagged with the possible matches; make sure the GL report includes the Supplier column, or write the original voucher number in the narration of the reversal JV, and drop the GL dumps again.</li>
+      <li><b>A reversal entry</b> (a debit on a TDS ledger, other than the monthly payment) is netted into the original deduction by itself when the app can tell which one: the narration names the original voucher (for example "reversed against JV-715"), or the reversal has the same supplier (from Party, or from the Supplier column when Party is blank; with several deductions to that supplier the latest one is taken and marked please confirm), or only one deduction has exactly that amount. The original line then shows the reduced TDS with a note, and the reversal line stays at nil with a note. The downloaded working has a <b>Reversals Netted</b> sheet listing each reversal, the deduction it went into, the TDS before and after, and how it was matched, plus any reversal left for you to net by hand. If it cannot tell, the line is flagged with the possible matches; make sure the GL report includes the Supplier column, or write the original voucher number in the narration of the reversal JV, and drop the GL dumps again.</li>
       <li><b>A point says PAN taken from a similar name</b>: the supplier's name in ERPNext differs a little from the master (for example Pvt Ltd against Private Limited, a missing &amp;, a small typo), so the app used the closest master name. Check that it is the same party. If it is, add the ERPNext name with the same PAN in Data Management so it matches exactly next time.</li>
       <li><b>A supplier has no PAN</b>: give it once in the working or in Data Management; every later month picks it up.</li>
       <li><b>Everything disappeared</b>: browser data was cleared. Import the master again from your backup and drop the files again.</li>
@@ -723,7 +723,7 @@ function buildWorking(dumps, master) {
     }
     for (const [acc, [c, d]] of accT) gl.push({ entity, acc, old: sectionOf(acc), cr: c, rev: d });
   }
-  netReversals(rows);
+  const reversals = netReversals(rows);
   const byInv = new Map(), byAmt = new Map();
   rows.forEach((r, i) => {
     if (r.old === "192 B" || r.amt < 0) return;
@@ -738,7 +738,7 @@ function buildWorking(dumps, master) {
   for (const p of payRaw) { const k = [p[0], p[1], p[2], p[3], p[5]].join("\u0001"); if (pg.has(k)) pg.get(k)[4] += p[4]; else pg.set(k, [...p]); }
   gl.sort((a, b) => order[a.entity] - order[b.entity] || (a.acc < b.acc ? -1 : 1));
   const d = serialDate(maxDt || 46000);
-  return { rows, payments: [...pg.values()], gl, newSups: [...newSups.values()].sort(), month: MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear(), mk: d.getUTCFullYear() * 100 + d.getUTCMonth() + 1 };
+  return { rows, reversals, payments: [...pg.values()], gl, newSups: [...newSups.values()].sort(), month: MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear(), mk: d.getUTCFullYear() * 100 + d.getUTCMonth() + 1 };
 }
 /* Nature of a working row; salary rows are shown as Salaried. */
 const natureOf = r => r.old === "192 B" ? "Salaried" : natureOfPan(r.pan);
@@ -863,6 +863,19 @@ function makeWorkbook(res) {
   const x = [["Row in Working", "Entity", "Voucher No", "Supplier", "TDS", "Point to check"].map(B)];
   R.forEach((r, k) => r.flags.forEach(f => x.push([k + 2, r.entity, r.vno, r.sup, N(r.amt), f])));
   if (x.length === 1) x.push(["No exceptions"]);
+  /* Reversals: which reversal entry was netted into which deduction, and why. */
+  const rvH = ["Entity", "Reversal Voucher", "Reversal Date", "Narration of Reversal", "Supplier", "PAN", "Section Code", "Amount Reversed", "Netted into Voucher", "Original Date", "Row in Working", "TDS before", "TDS after", "Taxable before", "Taxable after", "Matched by"].map(B);
+  const rv = [[B(`Reversal entries netted off for ${res.month}`)], null, rvH];
+  const done = res.reversals || [];
+  done.forEach((d, k) => { const i = rv.length + 1, o = d.orig;
+    rv.push([o.entity, d.from, { v: d.rv.dt, s: 4 }, d.rv.narr || "", d.sup, o.pan, o.code, N(d.amt), d.to, { v: o.dt, s: 4 }, R.indexOf(o) + 2, N(d.before.amt), N(o.amt, `L${i}-H${i}`), N(d.before.tv), N(o.tv), d.how]); });
+  if (done.length) { const a = 4, z = rv.length; rv.push([B("Total"), null, null, null, null, null, null, NB(sum(done, d => d.amt), `SUM(H${a}:H${z})`), null, null, null, NB(sum(done, d => d.before.amt), `SUM(L${a}:L${z})`), NB(sum(done, d => d.orig.amt), `SUM(M${a}:M${z})`)]); }
+  else rv.push(["No reversal entries were netted this month."]);
+  const left = R.map((r, k) => [r, k]).filter(([r]) => r.amt < 0 && r.old !== "192 B");
+  rv.push(null, null, [B("Reversal entries not netted (net these by hand before the quarterly return)")], ["Row in Working", "Entity", "Voucher No", "Date", "Supplier", "Section Code", "Amount", "Point to check"].map(B));
+  if (left.length) left.forEach(([r, k]) => rv.push([k + 2, r.entity, r.vno, { v: r.dt, s: 4 }, r.sup, r.code, N(r.amt), r.flags.filter(f => /everse/.test(f)).join("; ")]));
+  else rv.push(["None"]);
+  rv.push(null, ["The original line in TDS Detailed Working shows the TDS after netting. The reversal line stays there at nil TDS, so the GL Reconciliation still ties. TDS after is a formula: TDS before less Amount Reversed."]);
   return xlsxFile([
     { name: "TDS Detailed Working", rows: w, freeze: true, filter: `A1:U${last}`, widths: [8, 16, 24, 12, 10, 8, 34, 12, 22, 10, 22, 40, 12, 8, 20, 13, 13, 8, 11, 9, 70] },
     { name: "Challan Summary", rows: c, widths: [10, 22, 12, 34, 14, 14, 14] },
@@ -870,6 +883,7 @@ function makeWorkbook(res) {
     { name: "Project Summary", rows: p, widths: [10, 18, 28, 12, 12, 12, 12, 13] },
     { name: "GL Reconciliation", rows: g, widths: [10, 52, 12, 14, 14, 14, 14, 12] },
     { name: "Exceptions", rows: x, widths: [10, 8, 22, 42, 12, 90] },
+    { name: "Reversals Netted", rows: rv, widths: [10, 24, 12, 50, 36, 12, 10, 13, 24, 12, 10, 12, 12, 14, 14, 60] },
   ]);
 }
 /* The supplier and project master as a workbook, for download or backup. */
@@ -1004,6 +1018,7 @@ function netReversals(rows) {
       rv.flags.push(`Reversal entry could not be matched to one deduction${opts ? ". Possible: " + opts : ""}. Net it by hand before the quarterly return`);
       continue;
     }
+    const before = { amt: hit.amt, tv: hit.tv };
     hit.amt = rnd(hit.amt - need);
     hit.tv = hit.amt === 0 ? 0 : hit.rate ? Math.round(hit.amt / hit.rate) : hit.tv + (rv.tv || 0);
     (hit.flags = hit.flags || []).push(`Reduced by reversal ${rv.vno} of Rs ${need} (matched by ${how}); TDS now Rs ${hit.amt}`);
@@ -1011,7 +1026,7 @@ function netReversals(rows) {
     rv.flags.push(`Reversal netted into ${hit.vno} (${baseName(hit.sup)}), matched by ${how}`);
     if (!rv.sup) rv.sup = hit.sup; if (!rv.pan) rv.pan = hit.pan;
     rv.revOf = hit.vno; rv.amt = 0; rv.tv = 0;
-    done.push({ from: rv.vno, to: hit.vno, sup: baseName(hit.sup), amt: need, how });
+    done.push({ from: rv.vno, to: hit.vno, sup: baseName(hit.sup), amt: need, how, rv, orig: hit, before, revTv: before.tv - hit.tv });
   }
   return done;
 }
