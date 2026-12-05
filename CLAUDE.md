@@ -9,7 +9,7 @@ App prepared by Vipin Nair for CIIE Initiatives. Proprietary, see LICENSE. The r
 * Plain, human wording. Avoid stock AI phrases (leverage, delve, robust, seamless, crucial), "not X but Y" constructions, rule-of-three lists and bold mini-header bullet stacks.
 * Excel outputs: Calibri, bold headings, no colours, formulas instead of hardcoded totals where practical, number format `#,##0;(#,##0);-`, dates `dd-mm-yyyy`.
 * UI follows the MiyeeBooks theme (repo vipinnairv/MiyeeBooks, `src/styles.css` and `src/shared/base.css`): saffron gradient top bar `#a9470a` to `#c85a08`, primary `#c05407`, India green accent `#138808`, warm ground `#f7f4f0`, Calibri, stat cards with a 4px coloured top strip, horizontal tab menu.
-* Do not write "CIIE Initiatives" in any UI, licence, header comment or document text (owner's instruction, 5 December 2026). The deductor name stays only where it is data (Saral deductor details, challan fixtures).
+* Do not write "CIIE Initiatives" in licence, header comment or document text (owner's instruction, 5 December 2026). The one exception is the branding line "Made for CIIE Initiatives by Miyee Tech Labs (Vipin Nair)" in the app header and footer, added at the owner's request. The deductor name also stays where it is data (Saral deductor details, challan fixtures).
 * Footer and licence text: "Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved. For use only by people the owner has shared it with; not for copying or redistribution."
 
 * Footer also carries the feedback contact (email miyee.india@gmail.com, WhatsApp 8160203197, added at the owner's request) and a disclaimer with "Tax rules last updated: dd-mm-yyyy". Change that date whenever section codes or rates are updated.

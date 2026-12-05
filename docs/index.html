@@ -49,6 +49,7 @@ tfoot td{font-weight:700;border-bottom:0}
 .logo{width:34px;height:34px;flex:none}
 .brand-mark{font-family:Calibri,"Segoe UI",sans-serif;font-weight:700;font-size:22px;letter-spacing:-.3px;color:#fff;white-space:nowrap;line-height:1}
 .brand-mark .dot{color:#ffd166}
+@media (max-width:600px){.brand-tag{display:none}}
 .brand-tag{font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:#ffe2c4;border-left:1px solid rgba(255,255,255,.3);padding:4px 0 4px 12px;white-space:nowrap}
 .tb-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tb-pill{height:30px;display:inline-flex;align-items:center;padding:0 12px;border-radius:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);font-size:12px;font-weight:600;white-space:nowrap}
@@ -68,6 +69,7 @@ tfoot td{font-weight:700;border-bottom:0}
   <div class="brand">
     <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb066"/><stop offset=".6" stop-color="#e06a12"/><stop offset="1" stop-color="#8a3a05"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lg)" stroke="rgba(255,255,255,.45)"/><text x="31" y="43" font-family="Georgia,serif" font-size="28" font-weight="700" fill="#fff" text-anchor="middle">TDS</text><circle cx="52" cy="12" r="7" fill="#fff"/><circle cx="52" cy="12" r="5" fill="#138808"/></svg>
     <span class="brand-mark">TDS<span class="dot">.</span>Desk</span>
+    <span class="brand-tag">Made for CIIE Initiatives by Miyee Tech Labs</span>
   </div>
   <div class="tb-right">
     <span class="tb-pill local" id="tbSync">Master loading</span>
@@ -378,7 +380,7 @@ input.in[type=date]{min-width:136px}
 </section>
 
 </main>
-<footer class="credit"><span>Prepared by <b>Vipin Nair</b>. Runs in your browser, DPDP Act compliant. Data stays on this device.</span><span><a href="#guide" data-go="guide">Guide</a> &middot; <a href="#data" data-go="data">Data Management</a> &middot; <a href="#license" data-go="license">License</a></span><span>Feedback and suggestions: email <a href="mailto:miyee.india@gmail.com">miyee.india@gmail.com</a> or WhatsApp <a href="https://wa.me/918160203197" target="_blank" rel="noopener">8160203197</a>.</span><span>Disclaimer: tax sections, codes and rates change from time to time and this software needs regular updates to stay correct. Tax rules last updated: <b>05-12-2026</b>. Check any change notified after this date before you pay or file.</span><span>&copy; 2026 Vipin Nair. All rights reserved. For use only by people the owner has shared it with; not for copying or redistribution.</span></footer>
+<footer class="credit"><span>Made for <b>CIIE Initiatives</b> by <b>Miyee Tech Labs (Vipin Nair)</b>. Runs in your browser, DPDP Act compliant. Data stays on this device.</span><span><a href="#guide" data-go="guide">Guide</a> &middot; <a href="#data" data-go="data">Data Management</a> &middot; <a href="#license" data-go="license">License</a></span><span>Feedback and suggestions: email <a href="mailto:miyee.india@gmail.com">miyee.india@gmail.com</a> or WhatsApp <a href="https://wa.me/918160203197" target="_blank" rel="noopener">8160203197</a>.</span><span>Disclaimer: tax sections, codes and rates change from time to time and this software needs regular updates to stay correct. Tax rules last updated: <b>05-12-2026</b>. Check any change notified after this date before you pay or file.</span><span>&copy; 2026 Vipin Nair. All rights reserved. For use only by people the owner has shared it with; not for copying or redistribution.</span></footer>
 
 <!-- Confirmation dialog for Reset all data: the reset runs only after typing RESET. -->
 <dialog id="resetDlg" class="dlg" aria-labelledby="resetTitle">
