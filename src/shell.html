@@ -337,6 +337,7 @@ input.in[type=date]{min-width:136px}
     <ol class="steps">
       <li><b>Difference with GL is not nil</b>: open GL reconciliation and look for a reversal or a TDS line booked to an unusual ledger.</li>
       <li><b>A challan PDF shows No match</b>: first check that the supplier master is loaded in Data Management. A working made without the master has no PANs, so every line is counted as Other than Corporate and the Corporate challans cannot match. Once the master is loaded the PANs are filled in by supplier name. Also check that the right month's working is loaded and that the challan amount equals that row's TDS plus any salary.</li>
+      <li><b>A point says PAN taken from a similar name</b>: the supplier's name in ERPNext differs a little from the master (for example Pvt Ltd against Private Limited, a missing &amp;, a small typo), so the app used the closest master name. Check that it is the same party. If it is, add the ERPNext name with the same PAN in Data Management so it matches exactly next time.</li>
       <li><b>A supplier has no PAN</b>: give it once in the working or in Data Management; every later month picks it up.</li>
       <li><b>Everything disappeared</b>: browser data was cleared. Import the master again from your backup and drop the files again.</li>
     </ol>
@@ -605,8 +606,10 @@ function rFiles() {
 /* Rows of all loaded months. A line with no PAN in the working takes the PAN
    from the supplier master by name, because the Corporate / Other than Corporate
    split (and so the challan match) depends on the PAN's 4th letter. */
-function masterPan(sup) { const k = keyOf(sup); const s = k && master.suppliers.find(x => keyOf(x[0]) === k); return s && s[1] ? String(s[1]).toUpperCase() : ""; }
-const fillPan = r => (r.pan || r.code === "1002" ? r : { ...r, pan: masterPan(r.sup) });
+/* uses the same exact / name / close matching as the monthly working */
+let supIdx = null, supIdxFor = null;
+function masterPan(sup) { if (supIdxFor !== master.suppliers || !supIdx || supIdx.n !== master.suppliers.length) { supIdx = supplierIndex(master.suppliers); supIdx.n = master.suppliers.length; supIdxFor = master.suppliers; } return supIdx.find(sup); }
+const fillPan = r => { if (r.pan || r.code === "1002") return r; const h = masterPan(r.sup); if (!h || !h.pan) return r; return { ...r, pan: h.pan, panNote: h.how !== "exact" ? `PAN ${h.pan} taken from similar master name "${h.name}"${h.how === "close" ? ` (${Math.round(h.score * 100)}%)` : ""}` : "" }; };
 const allRows = () => R.months.flatMap(m => m.rows.map(r => fillPan({ ...r })));
 /* Lines that still have no PAN after the master lookup (salary is not counted). */
 const noPanRows = () => allRows().filter(r => r.code !== "1002" && !r.pan);

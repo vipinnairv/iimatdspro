@@ -98,6 +98,65 @@ const SUFFIX = /\s*-\s*N?FC\s*$/i;
 const baseName = s => String(s ?? "").replace(SUFFIX, "").replace(/\s+/g, " ").trim();
 /* Matching key for a name: upper case letters and digits only. */
 const keyOf = s => baseName(s).toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+/* ================= supplier name matching =================
+   ERPNext supplier names and master names often differ a little: "Pvt Ltd" against
+   "Private Limited", "M/s" or "The" in front, a section tag such as "- 94C", a
+   missing "&", a typo. Matching goes in three steps:
+   1. exact: the same letters and digits (keyOf);
+   2. name: the same words once legal words, titles and section tags are dropped;
+   3. close: a similarity score of at least 0.88 on letter pairs and words, and
+      clearly ahead of the next best name, so two similar suppliers are never mixed.
+   Only step 3 is a guess, and every close match is flagged for review. */
+const NAME_DROP = new Set(["M", "S", "MS", "MESSRS", "THE", "PVT", "PRIVATE", "LTD", "LIMITED", "LLP", "CO", "COMPANY", "AND", "INC", "CORP", "CORPORATION", "OPC"]);
+/* Words of a name after cleaning, used by steps 2 and 3. */
+function nameWords(s) {
+  const t = baseName(s).toUpperCase().replace(/&/g, " AND ")
+    .replace(/[-\s]*\b1?9[24]\s?[A-Z]{1,2}\b\s*$/, "")
+    .replace(/[^A-Z0-9]+/g, " ").trim();
+  return t.split(" ").filter(w => w && !NAME_DROP.has(w));
+}
+/* Dice score on letter pairs: 1 for the same text, 0 for nothing in common. */
+function pairScore(a, b) {
+  if (a === b) return 1; if (a.length < 2 || b.length < 2) return 0;
+  const m = new Map(); for (let i = 0; i < a.length - 1; i++) { const g = a.slice(i, i + 2); m.set(g, (m.get(g) || 0) + 1); }
+  let hit = 0; for (let i = 0; i < b.length - 1; i++) { const g = b.slice(i, i + 2), c = m.get(g); if (c) { hit++; m.set(g, c - 1); } }
+  return 2 * hit / (a.length + b.length - 2);
+}
+/* Similarity of two word lists: the better of the letter pair score on the joined
+   words and a word by word score that allows a small typo inside a word. */
+function nameScore(wa, wb) {
+  if (!wa.length || !wb.length) return 0;
+  const ja = wa.join(""), jb = wb.join(""); let best = pairScore(ja, jb);
+  const used = new Set(); let hit = 0;
+  for (const w of wa) { let k = -1, sc = 0; wb.forEach((x, i) => { if (used.has(i)) return; const v = w === x ? 1 : pairScore(w, x); if (v > sc) { sc = v; k = i; } }); if (sc >= 0.8) { used.add(k); hit += sc; } }
+  return Math.max(best, 2 * hit / (wa.length + wb.length));
+}
+/* Builds a finder over the master's suppliers. find(name) returns
+   { name, pan, how: "exact" | "name" | "close", score } or null. Results are cached. */
+function supplierIndex(suppliers) {
+  const list = (suppliers || []).map(([n, p]) => ({ n, p: String(p || "").trim().toUpperCase(), k: keyOf(n), w: nameWords(n) }));
+  const byKey = new Map(), byWords = new Map();
+  for (const x of list) { if (!byKey.has(x.k) || (!byKey.get(x.k).p && x.p)) byKey.set(x.k, x); const wk = x.w.join(" "); if (wk && (!byWords.has(wk) || (!byWords.get(wk).p && x.p))) byWords.set(wk, x); }
+  const cache = new Map();
+  const find = name => {
+    const k = keyOf(name); if (!k) return null;
+    if (cache.has(k)) return cache.get(k);
+    let res = null; const ex = byKey.get(k);
+    if (ex) res = { name: ex.n, pan: ex.p, how: "exact", score: 1 };
+    else {
+      const w = nameWords(name), wk = w.join(" "), nm = byWords.get(wk);
+      if (nm) res = { name: nm.n, pan: nm.p, how: "name", score: 1 };
+      else if (w.length) {
+        let b1 = null, s1 = 0, s2 = 0;
+        for (const x of list) { if (!x.p) continue; const sc = nameScore(w, x.w); if (sc > s1) { if (!b1 || x.p !== b1.p) s2 = s1; b1 = x; s1 = sc; } else if (sc > s2 && x.p !== b1.p) s2 = sc; }
+        if (b1 && s1 >= 0.88 && s1 - s2 >= 0.05) res = { name: b1.n, pan: b1.p, how: "close", score: s1 };
+      }
+    }
+    cache.set(k, res); return res;
+  };
+  return { find };
+}
 /* Lower case letters and digits only, for loose text comparison. */
 const norm = s => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 /* A valid PAN: 5 letters, 4 digits, 1 letter. */
@@ -203,7 +262,7 @@ function glRecords(aoa) {
 }
 /* Builds the month's TDS working from both GL dumps: one row per TDS credit with PAN, code, taxable value, rate, project and points to check. */
 function buildWorking(dumps, master) {
-  const sup = new Map(master.suppliers.map(([n, p]) => [keyOf(n), String(p || "").trim().toUpperCase()]));
+  const sup = supplierIndex(master.suppliers);
   const own = new Set(master.projects.filter(p => p[2] && p[1] === "Non FC").map(p => p[0]));
   const rows = [], payRaw = [], gl = [], newSups = new Map(); let maxDt = 0;
   const order = { "FCRA": 0, "Non FC": 1 };
@@ -237,9 +296,10 @@ function buildWorking(dumps, master) {
         rows.push({ ...base, code: "1002", nw: SEC["1002"][0], vih: "", sinv: "", sup: supplier || `Salary Staff - ${entity === "FCRA" ? "FC" : "NFC"}`, pan: "Salary", invoice: amt, tv: amt, rate: null });
         continue;
       }
-      let pan = sup.get(keyOf(supplier));
-      if (supplier && pan === undefined) newSups.set(keyOf(supplier), baseName(supplier));
-      pan = pan || "";
+      const hit = supplier ? sup.find(supplier) : null;
+      if (supplier && !hit) newSups.set(keyOf(supplier), baseName(supplier));
+      let pan = hit ? hit.pan : "";
+      if (hit && hit.how !== "exact" && pan) flags.push(`PAN taken from ${hit.how === "close" ? "a close" : "a similar"} name in the master: ${hit.name}${hit.how === "close" ? ` (${Math.round(hit.score * 100)}%)` : ""}, please confirm`);
       if (!pan && amt > 0) flags.push("PAN missing in master");
       else if (pan && !PAN_RE.test(pan)) flags.push("PAN format looks wrong");
       const pt = pan.length >= 4 ? pan[3] : "";
@@ -499,10 +559,11 @@ const REMARKS = { A: "A-Lower Deduction/No Deduction u/s 395(1)", B: "B-No Deduc
 /* Builds the Form 140 data: deduction records linked to challans, new deductees, issues to fix and control totals. */
 function buildReturn(monthRows, prev, challans, master, extraRows) {
   const issues = [], rows = [];
-  const panMaster = new Map((master ? master.suppliers : []).map(([n, p]) => [keyOf(n), p]));
+  const sup = supplierIndex(master ? master.suppliers : []);
   for (const r of monthRows) {
     if (r.code === "1002") continue;
-    if (!r.pan || !PAN_RE.test(r.pan)) { const p = panMaster.get(keyOf(r.sup)); if (p && PAN_RE.test(p)) r.pan = p; }
+    if (!r.pan || !PAN_RE.test(r.pan)) { const h = sup.find(r.sup); if (h && PAN_RE.test(h.pan)) { r.pan = h.pan; if (h.how !== "exact") r.panNote = `PAN ${h.pan} taken from similar master name "${h.name}"${h.how === "close" ? ` (${Math.round(h.score * 100)}%)` : ""}`; } }
+    if (r.panNote) issues.push({ level: "warn", text: `${r.vno} ${r.sup}: ${r.panNote}. Please confirm.` });
     if (r.amt < 0) { issues.push({ level: "stop", text: `Negative TDS line ${r.vno} (${r.amt}). Net the reversal into the original deduction in the monthly working.` }); continue; }
     if (!r.amt) continue;
     if (!r.code) issues.push({ level: "stop", text: `No section code for ${r.vno} ${r.sup}` });

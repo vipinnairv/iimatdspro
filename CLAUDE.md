@@ -35,6 +35,10 @@ Hosted app: the Claude artifact copy was deleted on 5 December 2026 at the owner
 
 Menu pages: TDS Monthly Working (`#month`), TDS Returns (`#ret`), Guide (`#guide`), Data Management (`#data`, the old Masters page plus storage list and Reset all data), License (`#license`). The open page is kept in the hash and in `tdsdesk:page`. Dropped files (GL dumps `m:<entity>`, Saral file `r:prev`, monthly workings `r:m:<mk>`) are kept as raw bytes in IndexedDB database `tdsdesk`, store `files`, and fed back through the same readers on load (`restoreFiles`). Reset all data needs RESET typed in a dialog, clears every `tdsdesk:` localStorage key and deletes the IndexedDB database; it does not touch the shared Claude db master. `engine/Python_Code_Guide.docx` explains every Python function in plain words (generated with python-docx; keep it out of `docs`).
 
+## Supplier name matching
+
+`supplierIndex(suppliers).find(name)` in core.js is used by the monthly working, the return builder and the return page's PAN fill. Steps: exact (`keyOf`), name (same words after dropping legal words, titles and a trailing section tag such as "- 94C"; see `NAME_DROP`), close (letter pair and word score at least 0.88 and 0.05 ahead of the next supplier with a different PAN). Anything other than exact is flagged "PAN taken from a similar name ... please confirm" in the working's Exceptions and as a Check point in the return. Tested on the real master: all 73 November supplier names match exactly; "Ventureast Investment Advisors Pvt Ltd" matches "VENTUREAST INVESTMENT ADVISORES PRIVATE LIMITED" at 0.95; "Grey Cube Private Limited" matches "GREY CUBE" by name, which carries an individual PAN, which is why name matches are flagged too.
+
 ## Entity and data facts
 
 * Deductor: CIIE INITIATIVES, TAN AHMC02851C, PAN AADCC5039P, deductor type Company. Responsible person Sanea Vakaliya (Director, Fin and Legal). BSR code used for challans: 0180002.
