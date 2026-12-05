@@ -126,7 +126,7 @@ input.in[type=date]{min-width:136px}
 .note-a{background:var(--warning-soft);color:var(--warning);border:1px solid color-mix(in srgb,var(--warning) 30%,transparent)}
 .note-g{background:var(--accent-soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
 .list{max-height:460px;overflow:auto}
-.credit{max-width:1240px;margin:8px auto 0;padding:16px max(3vw,14px) 28px;border-top:1px solid var(--line);color:var(--ink-3);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.credit{max-width:1240px;margin:8px auto 0;padding:16px max(3vw,14px) 28px;border-top:1px solid var(--line);color:var(--ink-3);font-size:12px;display:flex;flex-direction:column;gap:6px}
 .credit b{color:var(--ink-2)}
 .credit a{color:var(--primary);text-decoration:none;font-weight:600}.credit a:hover{text-decoration:underline}
 .btn-danger{background:var(--danger);border-color:var(--danger);color:#fff}.btn-danger:hover{color:#fff;filter:brightness(.95)}
@@ -370,13 +370,15 @@ input.in[type=date]{min-width:136px}
     <h3>8. Fees</h3>
     <p>The Software is offered free of charge at the Owner's sole discretion. The Owner may or may not introduce licence fees or other charges in future, and continued use after notice of a fee means acceptance of it.</p>
     <h3>9. Contact</h3>
-    <p style="margin-bottom:0">For permissions beyond this licence, write to the Owner: Vipin Nair, Ahmedabad.</p>
+    <p style="margin-bottom:0">For permissions beyond this licence, write to the Owner, Vipin Nair, at <a href="mailto:miyee.india@gmail.com">miyee.india@gmail.com</a> or WhatsApp <a href="https://wa.me/918160203197" target="_blank" rel="noopener">8160203197</a>. Feedback and ideas for improvement are welcome at the same address.</p>
+    <h3>10. Tax rule updates</h3>
+    <p style="margin-bottom:0">Tax sections, codes and rates change from time to time, so the Software needs regular updates. The date of the last update is shown in the footer. The Licensee must check any change notified after that date before payment or filing.</p>
   </div></div>
   <p class="muted sm">Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved. For use only by people the owner has shared it with; not for copying or redistribution.</p>
 </section>
 
 </main>
-<footer class="credit"><span>Prepared by <b>Vipin Nair</b>. Runs in your browser, DPDP Act compliant. Data stays on this device.</span><span><a href="#guide" data-go="guide">Guide</a> &middot; <a href="#data" data-go="data">Data Management</a> &middot; <a href="#license" data-go="license">License</a></span><span>&copy; 2026 Vipin Nair. All rights reserved. For use only by people the owner has shared it with; not for copying or redistribution.</span></footer>
+<footer class="credit"><span>Prepared by <b>Vipin Nair</b>. Runs in your browser, DPDP Act compliant. Data stays on this device.</span><span><a href="#guide" data-go="guide">Guide</a> &middot; <a href="#data" data-go="data">Data Management</a> &middot; <a href="#license" data-go="license">License</a></span><span>Feedback and suggestions: email <a href="mailto:miyee.india@gmail.com">miyee.india@gmail.com</a> or WhatsApp <a href="https://wa.me/918160203197" target="_blank" rel="noopener">8160203197</a>.</span><span>Disclaimer: tax sections, codes and rates change from time to time and this software needs regular updates to stay correct. Tax rules last updated: <b>05-12-2026</b>. Check any change notified after this date before you pay or file.</span><span>&copy; 2026 Vipin Nair. All rights reserved. For use only by people the owner has shared it with; not for copying or redistribution.</span></footer>
 
 <!-- Confirmation dialog for Reset all data: the reset runs only after typing RESET. -->
 <dialog id="resetDlg" class="dlg" aria-labelledby="resetTitle">

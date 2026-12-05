@@ -12,6 +12,8 @@ App prepared by Vipin Nair for CIIE Initiatives. Proprietary, see LICENSE. The r
 * Do not write "CIIE Initiatives" in any UI, licence, header comment or document text (owner's instruction, 5 December 2026). The deductor name stays only where it is data (Saral deductor details, challan fixtures).
 * Footer and licence text: "Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved. For use only by people the owner has shared it with; not for copying or redistribution."
 
+* Footer also carries the feedback contact (email miyee.india@gmail.com, WhatsApp 8160203197, added at the owner's request) and a disclaimer with "Tax rules last updated: dd-mm-yyyy". Change that date whenever section codes or rates are updated.
+
 ## Layout
 
 | Path | Purpose |
