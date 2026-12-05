@@ -71,7 +71,6 @@ tfoot td{font-weight:700;border-bottom:0}
     <span class="brand-tag">CIIE Initiatives</span>
   </div>
   <div class="tb-right">
-    <span class="tb-pill" id="tbYear">Tax Year 2026-27</span>
     <span class="tb-pill local" id="tbSync">Master loading</span>
   </div>
 </header>
@@ -1410,7 +1409,6 @@ async function readChallanPdfs(files) {
 function rFiles() {
   $("rFiles1").innerHTML = R.prev ? `<span class="chip ok"><b>${esc(R.prev.deductor.name || "")} · TAN ${esc(R.prev.deductor.tan || "")}</b><span class="muted">${esc(R.prev.deductor.quarter || "")} ${esc(R.prev.deductor.year || "")} · ${R.prev.ded.length} deductees · ${esc(R.prevName)}</span></span>` : (R.err1 ? `<span class="chip bad"><b>Not read</b><span class="muted">${esc(R.err1)}</span></span>` : "");
   $("rFiles2").innerHTML = R.months.map(m => `<span class="chip ok"><b>${monthName(m.mk)}</b><span class="muted">${m.rows.filter(r => r.code !== "1002").length} lines · Rs ${inr(sum(m.rows.filter(r => r.code !== "1002"), r => r.amt))} · ${esc(m.name)}</span></span>`).join("") + (R.err2 ? `<span class="chip bad"><b>Not read</b><span class="muted">${esc(R.err2)}</span></span>` : "");
-  if (R.prev && R.prev.deductor.tan) $("tbYear").textContent = `TAN ${R.prev.deductor.tan}`;
 }
 const allRows = () => R.months.flatMap(m => m.rows.map(r => ({ ...r })));
 async function rLoadState() {
