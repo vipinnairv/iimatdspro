@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Self-test: build small workbooks with known mistakes and check that the engine
 finds each one and raises no false alarms. Run: python tests/selftest.py
-Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved."""
+Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved."""
 import datetime as dt
 import os
 import sys

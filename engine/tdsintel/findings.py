@@ -1,5 +1,5 @@
 """A finding is one point the engine wants a human to look at.
-Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved."""
+Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved."""
 from dataclasses import dataclass, field
 
 # severity order, worst first

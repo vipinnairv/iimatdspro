@@ -1,6 +1,6 @@
 # TDS Desk
 
-Monthly TDS working and quarterly Form 140 return for CIIE Initiatives.
+Monthly TDS working and quarterly Form 140 return for the deductor.
 Prepared by Vipin Nair. Proprietary, see LICENSE.
 
 ## What it does
@@ -51,4 +51,4 @@ Each quarter: TDS Returns, drop last quarter's final Saral file and the three mo
 ## Keeping it private
 
 * The repository stays private. GitHub Pages is turned on on purpose, served from the docs folder on main, so the app opens at a public link. Pages must stay on the docs folder, never the repo root: docs holds only the built app, so the rest of the repo is not public. The app code on that page can be read by anyone who has the link; the owner accepts this. No supplier data is on it: the master is gitignored, so it is not in the repo, and the app reads files only in the browser.
-* data/TDS_Master.xlsx holds supplier PANs. It is kept out of git and must not be copied outside CIIE Initiatives. On the GitHub Pages copy, import it on your own device; it stays in that browser.
+* data/TDS_Master.xlsx holds supplier PANs. It is kept out of git and must not be copied outside the deductor. On the GitHub Pages copy, import it on your own device; it stays in that browser.

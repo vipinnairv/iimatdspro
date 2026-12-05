@@ -1,7 +1,7 @@
 @echo off
 rem TDS Desk challan reader. Drop the challan receipt PDFs and the month's TDS working
 rem onto this launcher, or run it from a command window with the file names after it.
-rem Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved.
+rem Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved.
 setlocal
 if "%~1"=="" (
   echo Drop the challan PDFs and the TDS working .xlsx onto this file,

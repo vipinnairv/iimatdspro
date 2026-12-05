@@ -1,7 +1,7 @@
 """Read Income Tax Department Challan Receipt (ITNS 281N) PDFs, pull out the challan
 details, match each challan to its month, entity and nature from the working, and tag
 every deductee row with the challan number it is paid under.
-Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved."""
+Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved."""
 import re
 
 from .core import nature_of_pan

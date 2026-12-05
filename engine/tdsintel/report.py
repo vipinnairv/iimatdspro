@@ -1,6 +1,6 @@
 """Writing the findings out: an Excel workbook and a text report. Excel follows
 the house style (Calibri, bold headings, no colours, number format and dates).
-Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved."""
+Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved."""
 from openpyxl import Workbook
 from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter

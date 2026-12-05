@@ -1,6 +1,6 @@
 """Reading the files the engine scrutinises: the app's TDS working, the supplier
 master, the Saral return and the ERPNext GL dump. Uses openpyxl only.
-Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved."""
+Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved."""
 import datetime as _dt
 import os
 import re

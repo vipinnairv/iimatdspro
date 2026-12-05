@@ -1,7 +1,7 @@
 @echo off
 rem TDS Desk scrutiny engine. Drag the files onto this launcher, or run it from a
 rem command window with the file names after it.
-rem Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved.
+rem Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved.
 setlocal
 if "%~1"=="" (
   echo Drag the TDS working, master, return and GL files onto this file,

@@ -21,7 +21,7 @@ Optional, off by default:
     --ai-key KEY       API key (or set ANTHROPIC_API_KEY)
     --ai-model ID      model id (or set ANTHROPIC_MODEL)
 
-Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved."""
+Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved."""
 import argparse
 import os
 import sys

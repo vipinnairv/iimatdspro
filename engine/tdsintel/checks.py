@@ -1,6 +1,6 @@
 """The checks. Each takes loaded data and adds findings. Deterministic, no
 external calls, so confidential data stays on the machine.
-Prepared by Vipin Nair for CIIE Initiatives. (c) 2026 Vipin Nair. All rights reserved."""
+Prepared by Vipin Nair. (c) 2026 Vipin Nair. All rights reserved."""
 import math
 from collections import defaultdict
 
