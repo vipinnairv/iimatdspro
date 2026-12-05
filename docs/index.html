@@ -337,6 +337,7 @@ input.in[type=date]{min-width:136px}
     <ol class="steps">
       <li><b>Difference with GL is not nil</b>: open GL reconciliation and look for a reversal or a TDS line booked to an unusual ledger.</li>
       <li><b>A challan PDF shows No match</b>: first check that the supplier master is loaded in Data Management. A working made without the master has no PANs, so every line is counted as Other than Corporate and the Corporate challans cannot match. Once the master is loaded the PANs are filled in by supplier name. Also check that the right month's working is loaded and that the challan amount equals that row's TDS plus any salary.</li>
+      <li><b>A reversal entry</b> (a debit on a TDS ledger, other than the monthly payment) is netted into the original deduction by itself when the app can tell which one: the narration names the original voucher (for example "reversed against JV-715"), or the reversal has the same supplier, or only one deduction has exactly that amount. The original line then shows the reduced TDS with a note, and the reversal line stays at nil with a note. If it cannot tell, the line is flagged with the possible matches; write the original voucher number in the ERPNext narration of the reversal JV and drop the GL dumps again.</li>
       <li><b>A point says PAN taken from a similar name</b>: the supplier's name in ERPNext differs a little from the master (for example Pvt Ltd against Private Limited, a missing &amp;, a small typo), so the app used the closest master name. Check that it is the same party. If it is, add the ERPNext name with the same PAN in Data Management so it matches exactly next time.</li>
       <li><b>A supplier has no PAN</b>: give it once in the working or in Data Management; every later month picks it up.</li>
       <li><b>Everything disappeared</b>: browser data was cleared. Import the master again from your backup and drop the files again.</li>
@@ -690,7 +691,7 @@ function buildWorking(dumps, master) {
       const vih = String((v.find(o => o["Vendor Invoice"]) || {})["Vendor Invoice"] ?? "");
       const sinv = String((v.find(o => o["Supplier Invoice No"]) || {})["Supplier Invoice No"] ?? "");
       const nTds = v.filter(o => isTds(o.Account) && o.cr > 0).length;
-      const base = { entity, paid, proj, dt: r.dt, old, amt, vno: r["Voucher No"], vih, sinv, flags, account: r.Account };
+      const base = { entity, paid, proj, dt: r.dt, old, amt, vno: r["Voucher No"], vih, sinv, flags, account: r.Account, narr: String(r.rem || "") };
       if (old === "192 B") {
         rows.push({ ...base, code: "1002", nw: SEC["1002"][0], vih: "", sinv: "", sup: supplier || `Salary Staff - ${entity === "FCRA" ? "FC" : "NFC"}`, pan: "Salary", invoice: amt, tv: amt, rate: null });
         continue;
@@ -719,6 +720,7 @@ function buildWorking(dumps, master) {
     }
     for (const [acc, [c, d]] of accT) gl.push({ entity, acc, old: sectionOf(acc), cr: c, rev: d });
   }
+  netReversals(rows);
   const byInv = new Map(), byAmt = new Map();
   rows.forEach((r, i) => {
     if (r.old === "192 B" || r.amt < 0) return;
@@ -956,14 +958,68 @@ function returnSlots(rows) {
 /* challans: [{key (slot key) or extra:{mk,entity,nature,code,amount}, no, date (serial), bsr, total}] */
 const REMARKS = { A: "A-Lower Deduction/No Deduction u/s 395(1)", B: "B-No Deduction u/s 393(6)", T: "T-Transporter with Valid PAN (0%)", Y: "Y-Amount Paid/Credited is Under Threshold", Z: "Z-No Deduction/Lower Deduction u/s 400(1)" };
 /* Builds the Form 140 data: deduction records linked to challans, new deductees, issues to fix and control totals. */
+/* ================= reversals =================
+   A debit on a TDS ledger that is not a "TDS payment made" entry reverses part of
+   an earlier deduction. netReversals finds that deduction and nets the reversal
+   into it, so the deductee is reported at the right amount. It looks, in order, for:
+   1. a deduction whose voucher the reversal's narration names (for example
+      "JV-715" for JV-NFC-2026-27-715);
+   2. a deduction to the same supplier, when the reversal carries a party;
+   3. the only deduction of exactly the reversed amount.
+   Every rule keeps to the same entity and section, and to deductions at least as
+   large as the reversal. If no rule gives one clear answer the reversal is left as
+   it is and flagged with the possible matches, for the user to net by hand.
+   The original line keeps a note of the reversal; the reversal line is kept at nil
+   TDS with a note, so the GL reconciliation still shows it. */
+function refersTo(narr, vno) {
+  if (!narr || !vno) return false;
+  const n = narr.toUpperCase(), v = String(vno).toUpperCase();
+  if (n.includes(v)) return true;
+  const m = v.match(/^([A-Z]+)\b.*?-(\d+)$/); if (!m) return false;
+  return new RegExp(`\\b${m[1]}[-\\s/:.A-Z0-9]*?[-\\s/:.#]0*${m[2]}\\b`).test(n.replace(/\bNO\.?\s*/g, ""));
+}
+function netReversals(rows) {
+  const done = [];
+  for (const rv of rows) {
+    if (!(rv.amt < 0) || rv.code === "1002" || rv.old === "192 B") continue;
+    const need = -rv.amt, sameGrp = c => c !== rv && c.amt >= need && c.entity === rv.entity && (c.old && rv.old ? c.old === rv.old : c.code === rv.code) && c.code !== "1002";
+    const pool = rows.filter(sameGrp);
+    const pick = list => list.length === 1 ? list[0] : null;
+    const latest = list => list.filter(c => !(c.dt > rv.dt)).sort((a, b) => b.dt - a.dt)[0] || null;
+    let hit = null, how = "";
+    const byRef = pool.filter(c => refersTo(rv.narr, c.vno));
+    if (byRef.length) { hit = pick(byRef); how = "voucher named in the narration"; }
+    if (!hit && !byRef.length && rv.sup) {
+      const k = keyOf(rv.sup), same = pool.filter(c => keyOf(c.sup) === k);
+      hit = pick(same.filter(c => c.amt === need)) || pick(same) || latest(same); how = "same supplier";
+    }
+    if (!hit && !byRef.length && !rv.sup) { hit = pick(pool.filter(c => c.amt === need)); how = "same amount"; }
+    if (!hit) {
+      const opts = (byRef.length ? byRef : pool).slice(0, 6).map(c => `${c.vno} ${baseName(c.sup)} Rs ${c.amt}`).join("; ");
+      rv.flags = (rv.flags || []).filter(f => !/^Reversal entry/.test(f));
+      rv.flags.push(`Reversal entry could not be matched to one deduction${opts ? ". Possible: " + opts : ""}. Net it by hand before the quarterly return`);
+      continue;
+    }
+    hit.amt = rnd(hit.amt - need);
+    hit.tv = hit.amt === 0 ? 0 : hit.rate ? Math.round(hit.amt / hit.rate) : hit.tv + (rv.tv || 0);
+    (hit.flags = hit.flags || []).push(`Reduced by reversal ${rv.vno} of Rs ${need} (matched by ${how}); TDS now Rs ${hit.amt}`);
+    rv.flags = (rv.flags || []).filter(f => !/^Reversal entry/.test(f));
+    rv.flags.push(`Reversal netted into ${hit.vno} (${baseName(hit.sup)}), matched by ${how}`);
+    if (!rv.sup) rv.sup = hit.sup; if (!rv.pan) rv.pan = hit.pan;
+    rv.revOf = hit.vno; rv.amt = 0; rv.tv = 0;
+    done.push({ from: rv.vno, to: hit.vno, sup: baseName(hit.sup), amt: need, how });
+  }
+  return done;
+}
 function buildReturn(monthRows, prev, challans, master, extraRows) {
   const issues = [], rows = [];
+  for (const d of netReversals(monthRows)) issues.push({ level: "warn", text: `Reversal ${d.from} of Rs ${d.amt} netted into ${d.to} (${d.sup}), matched by ${d.how}. Please confirm.` });
   const sup = supplierIndex(master ? master.suppliers : []);
   for (const r of monthRows) {
     if (r.code === "1002") continue;
     if (!r.pan || !PAN_RE.test(r.pan)) { const h = sup.find(r.sup); if (h && PAN_RE.test(h.pan)) { r.pan = h.pan; if (h.how !== "exact") r.panNote = `PAN ${h.pan} taken from similar master name "${h.name}"${h.how === "close" ? ` (${Math.round(h.score * 100)}%)` : ""}`; } }
     if (r.panNote) issues.push({ level: "warn", text: `${r.vno} ${r.sup}: ${r.panNote}. Please confirm.` });
-    if (r.amt < 0) { issues.push({ level: "stop", text: `Negative TDS line ${r.vno} (${r.amt}). Net the reversal into the original deduction in the monthly working.` }); continue; }
+    if (r.amt < 0) { issues.push({ level: "stop", text: `Reversal ${r.vno} (${r.amt}) could not be matched to one deduction of the same supplier and section. Net it into the original deduction in the monthly working.` }); continue; }
     if (!r.amt) continue;
     if (!r.code) issues.push({ level: "stop", text: `No section code for ${r.vno} ${r.sup}` });
     if (!PAN_RE.test(r.pan)) issues.push({ level: "stop", text: `PAN missing or invalid for ${r.sup} (${r.vno})` });
